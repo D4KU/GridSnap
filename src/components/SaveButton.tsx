@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 interface Props {
   disabled: boolean
   loading: boolean
@@ -8,6 +10,7 @@ export function SaveButton({ disabled, loading, onClick }: Props) {
   return (
     <button
       type="button"
+      aria-label={t.savePhoto}
       disabled={disabled || loading}
       onClick={onClick}
       className="w-12 h-12 rounded-full flex-none flex items-center justify-center

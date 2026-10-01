@@ -17,7 +17,7 @@ Split a photo into a grid for posting to Instagram and other social media. Suppo
 
 ## Features
 
-- **6 grid layouts** — 3×3, 2×2, 2×3, 1×2, 1×3, 1×4
+- **7 crop layouts** — 1×1, 3×3, 2×2, 2×3, 1×2, 1×3, 1×4
 - **4 aspect ratios** — 1:1, 3:4, 4:5, 9:16
 - **Rotate** — 90° CW / CCW before cropping
 - **Pinch-to-zoom & drag** to reposition the crop
@@ -57,6 +57,7 @@ Open in any browser. "Save" downloads all tiles to your computer.
 
 | Layout | Tiles | Best for |
 |--------|-------|----------|
+| 1×1    | 1     | Crop and resize a single photo |
 | 3×3    | 9     | Classic 9-panel Instagram grid |
 | 2×2    | 4     | 4-panel square grid |
 | 2×3    | 6     | 6-panel portrait grid |

@@ -1,6 +1,7 @@
 import type { GridLayout, AspectRatio } from './types'
 
 export const GRID_LAYOUTS: GridLayout[] = [
+  { id: '1x1', rows: 1, cols: 1, label: '1×1' },
   { id: '3x3', rows: 3, cols: 3, label: '3×3' },
   { id: '2x2', rows: 2, cols: 2, label: '2×2' },
   { id: '1x2', rows: 1, cols: 2, label: '1×2' },

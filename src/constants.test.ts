@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { GRID_LAYOUTS, ASPECT_RATIOS } from './constants'
 
 describe('GRID_LAYOUTS', () => {
-  it('has 6 layouts', () => {
-    expect(GRID_LAYOUTS).toHaveLength(6)
+  it('has 7 layouts', () => {
+    expect(GRID_LAYOUTS).toHaveLength(7)
   })
   it('each layout has rows, cols, id, label', () => {
     for (const layout of GRID_LAYOUTS) {
@@ -13,8 +13,9 @@ describe('GRID_LAYOUTS', () => {
       expect(layout.label).toBeTruthy()
     }
   })
-  it('contains 3x3, 2x2, 1x2, 1x3, 1x4, 2x3', () => {
+  it('includes a single-cell crop alongside the grid layouts', () => {
     const ids = GRID_LAYOUTS.map(l => l.id)
+    expect(GRID_LAYOUTS.find(l => l.id === '1x1')).toMatchObject({ rows: 1, cols: 1, label: '1×1' })
     expect(ids).toContain('3x3')
     expect(ids).toContain('2x2')
     expect(ids).toContain('1x2')

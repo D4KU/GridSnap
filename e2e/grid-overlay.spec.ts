@@ -6,6 +6,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const FIXTURE_IMAGE = path.join(__dirname, 'fixtures', 'test.png')
 
 const GRIDS = [
+  { id: '1x1', rows: 1, cols: 1, label: '1×1' },
   { id: '3x3', rows: 3, cols: 3, label: '3×3' },
   { id: '2x2', rows: 2, cols: 2, label: '2×2' },
   { id: '1x2', rows: 1, cols: 2, label: '1×2' },
@@ -59,4 +60,18 @@ test.describe('Grid overlay alignment', () => {
       })
     }
   }
+})
+
+test('1×1 saves one photo', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.locator('input[type=file]').setInputFiles(FIXTURE_IMAGE)
+  await page.getByRole('button', { name: '1×1' }).click()
+  await page.getByText('4:5').first().click()
+  await expect(page.locator('[data-testid="grid-overlay"]')).toBeVisible()
+
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save photo' }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toBe('gridsnap-1.jpg')
 })
