@@ -171,13 +171,37 @@ test('reuses generated tiles when system sharing needs a fresh tap', async ({ pa
 })
 
 
-test('uses nearly the full mobile width for a square crop and expands portrait crops', async ({ page }) => {
+test('keeps the mobile crop and controls within one screen in iPhone Home Screen mode', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true })
+  })
   await page.goto('./')
+  await page.locator('html').evaluate(element => {
+    element.style.setProperty('--safe-area-top', '59px')
+    element.style.setProperty('--safe-area-bottom', '34px')
+  })
   await page.getByRole('button', { name: 'Try the sample' }).click()
   const overlay = page.getByTestId('grid-overlay')
-  await expect.poll(async () => (await overlay.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(365)
-  await page.getByRole('button', { name: '9:16', exact: true }).click()
-  await expect.poll(async () => (await overlay.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(610)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  const save = page.getByRole('button', { name: 'Save 9 tiles' })
+  const ratio = page.getByRole('button', { name: '9:16', exact: true })
+  await expect.poll(async () => (await overlay.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(385)
+  await expect(save).toBeInViewport({ ratio: 1 })
+  await expect(ratio).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('slider', { name: 'Zoom' })).toBeInViewport({ ratio: 1 })
+  const saveBox = (await save.boundingBox())!
+  const stage = (await page.locator('.crop-stage').boundingBox())!
+  expect(saveBox.y).toBeGreaterThanOrEqual(91)
+  expect(saveBox.y + saveBox.height).toBeLessThanOrEqual(stage.y)
+  const ratioBox = (await ratio.boundingBox())!
+  expect(ratioBox.y + ratioBox.height).toBeLessThanOrEqual(844 - 34)
+  expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([390, 844])
+
+  await ratio.click()
+  await expect.poll(async () => {
+    const bounds = await overlay.boundingBox()
+    return bounds ? Math.abs(bounds.width / bounds.height - 9 / 16) : Infinity
+  }).toBeLessThan(0.01)
+  const portrait = (await overlay.boundingBox())!
+  expect(portrait.height).toBeGreaterThanOrEqual(stage.height - 2)
 })

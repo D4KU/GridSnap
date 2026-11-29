@@ -8,6 +8,7 @@
   scroll-padding-top: var(--content-inset-top);
   --app-background: #f5f6f2;
   --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --content-inset-top: var(--safe-area-top);
   --ink: #182e29;
   --muted: #52655d;
@@ -117,7 +118,11 @@ html[data-standalone], html[data-standalone] .share-dialog { touch-action: pan-x
   gap: clamp(14px, 3vw, 38px);
   padding-block: 26px max(30px, env(safe-area-inset-bottom));
 }
-.editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.editor-header { grid-column: 1 / -1; }
+.editor-heading { display: flex; align-items: center; gap: 10px; }
+.editor-heading h1 { margin-inline-end: auto; }
+.editor-heading .save-button { width: auto; }
+.editor-share { display: none; }
 .editor h1 { font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.06; }
 .crop-stage { height: clamp(320px, 72dvh, 840px); position: relative; overflow: hidden; border-radius: 14px; background: #192521; }
 .crop-stage .reactEasyCrop_CropArea { border: 1px solid #fff; }
@@ -127,7 +132,7 @@ html[data-standalone], html[data-standalone] .share-dialog { touch-action: pan-x
 .zoom-control svg { flex: none; }
 .zoom-control input { width: 100%; min-width: 30px; height: 44px; accent-color: var(--accent); }
 .zoom-control output { width: 3ch; flex: none; font-variant-numeric: tabular-nums; }
-.editor-settings { margin-top: 58px; padding: 20px; display: grid; gap: 17px; background: var(--paper); border: 1px solid var(--line); border-radius: 15px; }
+.editor-settings { padding: 20px; display: grid; gap: 17px; background: var(--paper); border: 1px solid var(--line); border-radius: 15px; }
 .selector { min-width: 0; }
 .selector legend { font-size: .875rem; font-weight: 750; margin-bottom: 8px; }
 .grid-options, .ratio-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -232,18 +237,48 @@ body:has(.share-dialog[open]) { overflow: hidden; }
   .intro { margin-block: 13px 16px; }
   .home-steps { grid-template-columns: 1fr; gap: 9px; }
   .sample { max-width: 540px; }
-  .editor { padding-top: 12px; }
-  .editor-heading { margin-bottom: 10px; }
-  .crop-stage {
-    height: clamp(270px, calc(100dvh - var(--content-inset-top) - 190px), 720px);
-    margin-inline: calc(10px - clamp(20px, 5vw, 72px));
+  .app-shell:has(.editor) .app-header { display: none; }
+  .editor {
+    height: calc(100dvh - var(--content-inset-top));
+    min-height: 420px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    background: var(--paper);
   }
-  .editor-settings { margin-top: 0; padding: 12px; gap: 12px; }
-  .selector button { min-height: 56px; font-size: .875rem; }
+  .editor-heading { gap: 6px; padding: 6px 8px; }
+  .editor-heading h1, .editor-settings .selector legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .editor-heading .secondary-button, .editor-heading .save-button { padding-inline: 9px; }
+  .editor-heading .save-button { min-height: 44px; margin-inline-start: auto; }
+  .editor-share { display: inline-flex; }
+  .editor-header .picker-error { margin: 0 8px 6px; }
+  .editor-preview { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+  .crop-stage { height: auto; min-height: 0; border-radius: 0; }
+  .crop-tools { margin: 0; padding: 4px 8px; justify-content: stretch; }
+  .zoom-control { flex: 1 1 auto; }
+  .editor-settings {
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    gap: 5px;
+    padding: 6px 8px max(8px, var(--safe-area-bottom));
+  }
+  .grid-options { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .ratio-options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+  .selector button { min-height: 44px; gap: 2px; }
+  .ratio-options button { flex-direction: row; gap: 6px; }
+  .export-toast { top: calc(var(--content-inset-top) + 64px); bottom: auto; }
 }
 @media (max-width: 365px) {
-  .app-header, .home, .editor { padding-inline: 13px; }
-  .crop-stage { margin-inline: -3px; }
+  .app-header, .home { padding-inline: 13px; }
   .zoom-control svg { display: none; }
 }
 @media (max-width: 540px) {

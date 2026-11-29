@@ -99,7 +99,7 @@ export function CropArea({
         onCropComplete={onCropComplete as (a: unknown, b: unknown) => void}
         showGrid={false}
         style={{
-          containerStyle: { borderRadius: '12px', overflow: 'hidden' },
+          containerStyle: { overflow: 'hidden' },
         }}
       />
       {isOverlayReady && (

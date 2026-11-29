@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
-import { CheckCircle2, RotateCcw, RotateCw, ShieldCheck, X, ZoomIn } from 'lucide-react'
+import { CheckCircle2, RotateCcw, RotateCw, Share2, ShieldCheck, X, ZoomIn } from 'lucide-react'
 import samplePhoto from './assets/alpine-lake.jpg'
 import { Header } from './components/Header'
 import { ImagePicker } from './components/ImagePicker'
@@ -137,12 +137,18 @@ export default function App() {
         </main>
       ) : (
         <main className="editor">
-          <section className="editor-preview" aria-labelledby="editor-title">
+          <div className="editor-header">
             <div className="editor-heading">
               <h1 id="editor-title">{t.editor}</h1>
               <ImagePicker compact disabled={loading} onImageSelected={handleImageSelected} onError={setImageError} />
+              <button className="icon-button editor-share" type="button" aria-label={t.share} onClick={() => setShareOpen(true)}>
+                <Share2 size={18} aria-hidden="true" />
+              </button>
+              <SaveButton disabled={!cropPixels} loading={loading} ready={Boolean(readyBlobs)} count={layout.rows * layout.cols} onClick={handleSave} />
             </div>
             {imageError && <p className="app-error picker-error" role="alert">{imageError}</p>}
+          </div>
+          <section className="editor-preview" aria-labelledby="editor-title">
             <div className="crop-stage">
               <CropArea
                 key={imageSrc}
@@ -200,7 +206,6 @@ export default function App() {
                 </p>
               )}
             </div>
-            <SaveButton disabled={!cropPixels} loading={loading} ready={Boolean(readyBlobs)} count={layout.rows * layout.cols} onClick={handleSave} />
           </aside>
         </main>
       )}
