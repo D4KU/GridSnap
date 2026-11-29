@@ -20,6 +20,8 @@ export const t = {
   rotateRight: zh ? '顺时针旋转' : 'Rotate clockwise',
   saveFailed: zh ? '保存失败，请重试。' : 'Could not save the images. Try again.',
   saving: zh ? '正在保存…' : 'Saving…',
+  exportComplete: zh ? '图片已生成' : 'Export complete',
+  systemSaveOpen: zh ? '请在系统菜单中选择保存位置。' : 'Choose where to save in the system menu.',
   downloadStarted: (count: number) => zh
     ? count === 1 ? '已开始下载照片，请在下载列表中查看。' : `已开始下载包含 ${count} 张切图的 ZIP 压缩包。`
     : count === 1 ? 'Download started. Check your downloads.' : `ZIP download started with ${count} tiles. Check your downloads.`,

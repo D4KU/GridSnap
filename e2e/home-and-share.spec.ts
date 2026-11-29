@@ -154,6 +154,7 @@ test('reuses generated tiles when system sharing needs a fresh tap', async ({ pa
       canShare: { value: () => true },
       share: { value: async ({ files }: ShareData) => {
         sessionStorage.setItem('shared-files', String(files?.length))
+        await new Promise<void>(resolve => window.addEventListener('test-share-complete', () => resolve(), { once: true }))
       } },
     })
   })
@@ -163,6 +164,20 @@ test('reuses generated tiles when system sharing needs a fresh tap', async ({ pa
   await expect(page.getByText('Your images are ready.', { exact: false })).toBeVisible()
   await page.evaluate(() => sessionStorage.setItem('fresh-tap', 'yes'))
   await page.getByRole('button', { name: 'Continue saving' }).click()
-  await expect(page.getByText('Images handed off to your device.')).toBeVisible()
+  await expect(page.getByText('Choose where to save in the system menu.')).toBeInViewport()
+  await page.evaluate(() => window.dispatchEvent(new Event('test-share-complete')))
+  await expect(page.getByText('Images handed off to your device.')).toBeInViewport()
   expect(await page.evaluate(() => sessionStorage.getItem('shared-files'))).toBe('9')
+})
+
+
+test('uses nearly the full mobile width for a square crop and expands portrait crops', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Try the sample' }).click()
+  const overlay = page.getByTestId('grid-overlay')
+  await expect.poll(async () => (await overlay.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(365)
+  await page.getByRole('button', { name: '9:16', exact: true }).click()
+  await expect.poll(async () => (await overlay.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(610)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })

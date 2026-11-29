@@ -93,6 +93,7 @@ export function CropArea({
         zoom={zoom}
         rotation={rotation}
         aspect={aspect}
+        objectFit="cover"
         onCropChange={onCropChange}
         onZoomChange={onZoomChange}
         onCropComplete={onCropComplete as (a: unknown, b: unknown) => void}

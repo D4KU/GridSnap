@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
-import { CheckCircle2, RotateCcw, RotateCw, ShieldCheck, ZoomIn } from 'lucide-react'
+import { CheckCircle2, RotateCcw, RotateCw, ShieldCheck, X, ZoomIn } from 'lucide-react'
 import samplePhoto from './assets/alpine-lake.jpg'
 import { Header } from './components/Header'
 import { ImagePicker } from './components/ImagePicker'
@@ -77,8 +77,9 @@ export default function App() {
     setSaveFeedback(null)
     try {
       const blobs = readyBlobs ?? await exportCells(imageSrc, cropPixels, layout, ratio, rotation)
-      const result = await saveToGallery(blobs)
+      const result = await saveToGallery(blobs, () => setSaveFeedback({ text: t.systemSaveOpen }))
       if (result === 'ready') {
+        setSaveFeedback(null)
         setPreparedExport({ snapshot, blobs })
         return
       }
@@ -90,6 +91,7 @@ export default function App() {
       if (err instanceof Error && err.name === 'AbortError') {
         setSaveFeedback({ text: t.saveCancelled, cancelled: true })
       } else {
+        setSaveFeedback(null)
         setSaveError(true)
       }
     } finally {
@@ -183,12 +185,18 @@ export default function App() {
             <GridSelector selected={layout} onChange={handleLayoutChange} />
             <RatioSelector selected={ratio} onChange={handleRatioChange} />
             {saveError && <p className="app-error" role="alert">{t.saveFailed}</p>}
-            <div className="save-feedback" role="status">
+            <div className={saveFeedback ? 'save-feedback export-toast' : 'save-feedback'} role="status">
               {readyBlobs && !loading && !saveFeedback && <p>{t.exportReady}</p>}
               {saveFeedback && (
                 <p>
                   {!saveFeedback.cancelled && <CheckCircle2 size={18} aria-hidden="true" />}
-                  {saveFeedback.text}
+                  <span>
+                    {!saveFeedback.cancelled && <strong>{t.exportComplete}</strong>}
+                    <span>{saveFeedback.text}</span>
+                  </span>
+                  <button className="icon-button" type="button" aria-label={t.close} onClick={() => setSaveFeedback(null)}>
+                    <X size={18} aria-hidden="true" />
+                  </button>
                 </p>
               )}
             </div>

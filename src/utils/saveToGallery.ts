@@ -8,7 +8,10 @@ import { zipSync } from 'fflate'
  * Android / desktop: downloads a JPEG or one ZIP containing all tiles.
  * Fallback (old iOS): opens each blob in a new tab for manual long-press save.
  */
-export async function saveToGallery(blobs: Blob[]): Promise<'shared' | 'download-started' | 'opened' | 'ready'> {
+export async function saveToGallery(
+  blobs: Blob[],
+  onNativeShare?: () => void,
+): Promise<'shared' | 'download-started' | 'opened' | 'ready'> {
   if (blobs.length === 0) throw new Error('No images to save')
   const files = blobs.map(
     (blob, i) => new File([blob], `gridsnap-${i + 1}.jpg`, { type: 'image/jpeg' }),
@@ -17,6 +20,7 @@ export async function saveToGallery(blobs: Blob[]): Promise<'shared' | 'download
   if (navigator.canShare && navigator.canShare({ files }) && navigator.share) {
     if (!hasShareActivation()) return 'ready'
     try {
+      onNativeShare?.()
       await navigator.share({ files, title: 'GridSnap' })
     } catch (error) {
       if (error instanceof Error && error.name === 'NotAllowedError' && !hasShareActivation()) {

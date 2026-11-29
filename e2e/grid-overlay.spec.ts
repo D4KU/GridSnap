@@ -74,5 +74,10 @@ test('1×1 saves one photo', async ({ page }) => {
   await page.getByRole('button', { name: 'Save photo' }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('gridsnap-1.jpg')
-  await expect(page.getByRole('status').filter({ hasText: 'Download started' })).toBeVisible()
+  const feedback = page.getByRole('status').filter({ hasText: 'Download started' })
+  await expect(feedback).toBeInViewport()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(feedback).toBeInViewport()
+  await feedback.getByRole('button', { name: 'Close' }).click()
+  await expect(feedback).toHaveCount(0)
 })
