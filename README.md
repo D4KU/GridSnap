@@ -24,7 +24,7 @@ Split a photo into a grid for posting to Instagram and other social media. Suppo
 - **1080px tiles** — matches Instagram's recommended resolution
 - **Offline-ready PWA** — install to home screen, works without internet
 - **Privacy-first** — everything runs in the browser; photos are never uploaded
-- **Share** — share the app link to X, WhatsApp, Telegram, or copy URL
+- **Share** — save a branded QR card, copy the app link, or share it to X, WhatsApp, Telegram, or WeChat
 
 ---
 
@@ -34,7 +34,7 @@ Split a photo into a grid for posting to Instagram and other social media. Suppo
 
 1. Open https://kingson4wu.github.io/GridSnap/ in **Safari**
 2. Tap the Share button → **"Add to Home Screen"** to install (works offline)
-3. Tap "Select Image" → choose a photo from your library
+3. Tap "Choose a photo" → choose a photo from your library
 4. Choose a grid layout and aspect ratio
 5. Pinch to zoom or drag to reposition; use the rotation buttons if needed
 6. Tap the save button — choose "Save to Files" or "Save Image"
@@ -73,32 +73,35 @@ Open in any browser. "Save" downloads all tiles to your computer.
 
 - Set your aspect ratio before adjusting the crop — changing it resets the composition
 - On Instagram, upload tiles in order; viewers swipe left to see the full image
-- Use the rotate buttons (top-left / top-right of the crop area) to fix orientation
+- Use the rotate buttons (below the crop preview) to fix orientation
 
 ---
 
 ## Development
 
-**Requirements:** Node.js ≥ 20
+Use Node.js 24 and pnpm 10.33.0 (pinned in `package.json`).
 
 ```bash
 git clone https://github.com/Kingson4Wu/GridSnap.git
 cd GridSnap
-npm install
-npm run dev
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 Open `http://localhost:5173/GridSnap/`.
 
+Run `pnpm exec playwright install chromium` before running E2E tests or regenerating icons with `pnpm run generate:icons`.
+
 | Command | Description |
 |---------|-------------|
-| `npm run dev` | Start dev server with HMR |
-| `npm test` | Run unit tests (Vitest) |
-| `npm run e2e` | Run E2E tests (Playwright) |
-| `npm run build` | Production build |
-| `npm run lint` | Lint source files |
+| `pnpm run dev` | Start dev server with HMR |
+| `pnpm test` | Run unit tests (Vitest) |
+| `pnpm run e2e` | Run E2E tests (Playwright) |
+| `pnpm run build` | Production build |
+| `pnpm run typecheck` | Type-check the app, tooling, and tests |
+| `pnpm run lint` | Lint source files |
 
-**Tech stack:** React 18 · TypeScript · Vite · Tailwind CSS · react-easy-crop · vite-plugin-pwa
+**Tech stack:** React 19 · TypeScript · Vite · Tailwind CSS · react-easy-crop · vite-plugin-pwa
 
 ---
 
@@ -111,3 +114,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and feature requests are wel
 ## License
 
 [MIT](LICENSE) © Kingson Wu
+
+Sample photo by [Luca Bravo](https://unsplash.com/photos/brown-house-near-body-of-water-zAjdgNXsMeg) on Unsplash.

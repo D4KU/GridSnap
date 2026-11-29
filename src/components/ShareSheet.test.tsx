@@ -1,9 +1,21 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ShareSheet } from './ShareSheet'
 
 describe('ShareSheet', () => {
+  const dialog = HTMLDialogElement.prototype
+  beforeAll(() => {
+    // jsdom exposes dialog elements without the native modal methods.
+    Object.defineProperties(dialog, {
+      showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true } },
+      close: { configurable: true, value(this: HTMLDialogElement) { this.open = false } },
+    })
+  })
+  afterAll(() => {
+    Reflect.deleteProperty(dialog, 'showModal')
+    Reflect.deleteProperty(dialog, 'close')
+  })
   it('renders nothing when open=false', () => {
     const { container } = render(<ShareSheet open={false} onClose={() => {}} />)
     expect(container).toBeEmptyDOMElement()
@@ -11,7 +23,8 @@ describe('ShareSheet', () => {
 
   it('renders the sheet when open=true', () => {
     render(<ShareSheet open={true} onClose={() => {}} />)
-    expect(screen.getByText('Share GridSnap')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Share GridSnap' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Scan to open GridSnap' })).toBeInTheDocument()
   })
 
   it('shows X, WhatsApp, Telegram, WeChat labels', () => {
@@ -44,6 +57,17 @@ describe('ShareSheet', () => {
     render(<ShareSheet open={true} onClose={() => {}} />)
     await userEvent.click(screen.getByText('Copy'))
     expect(screen.getByText('Copied!')).toBeInTheDocument()
+  })
+
+  it('selects the app link when clipboard access is denied', async () => {
+    render(<ShareSheet open={true} onClose={() => {}} />)
+    const user = userEvent.setup()
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('Clipboard denied'))
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Select the link to copy it manually.')
+    const link = screen.getByRole<HTMLInputElement>('textbox', { name: 'App link' })
+    expect(link).toHaveFocus()
+    expect(link.selectionEnd).toBe(link.value.length)
   })
 
   it('shows wechat copied toast after WeChat is clicked', async () => {

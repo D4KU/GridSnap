@@ -28,13 +28,16 @@ export async function copyToClipboard(text: string): Promise<void> {
   const el = document.createElement('textarea')
   el.value = text
   el.style.cssText = 'position:fixed;opacity:0'
-  document.body.appendChild(el)
+  const previousFocus = document.activeElement
+  const container = previousFocus?.closest('dialog[open]') ?? document.body
+  container.appendChild(el)
   el.focus()
   el.select()
   try {
-    document.execCommand('copy')
+    if (!document.execCommand('copy')) throw new Error('Clipboard unavailable')
   } finally {
-    document.body.removeChild(el)
+    el.remove()
+    if (previousFocus instanceof HTMLElement) previousFocus.focus()
   }
 }
 

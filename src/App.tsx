@@ -1,4 +1,6 @@
-import { useState, useCallback, type ReactNode } from 'react'
+import { useState, useCallback, useEffect } from 'react'
+import { RotateCcw, RotateCw, ShieldCheck, ZoomIn } from 'lucide-react'
+import samplePhoto from './assets/alpine-lake.jpg'
 import { Header } from './components/Header'
 import { ImagePicker } from './components/ImagePicker'
 import { CropArea } from './components/CropArea'
@@ -24,6 +26,12 @@ export default function App() {
 
   const { crop, zoom, cropPixels, onCropChange, onZoomChange, onCropComplete, reset } =
     useCropState()
+
+  useEffect(() => {
+    return () => {
+      if (imageSrc?.startsWith('blob:')) URL.revokeObjectURL(imageSrc)
+    }
+  }, [imageSrc])
 
   const handleImageSelected = useCallback(
     (dataUrl: string) => {
@@ -66,89 +74,95 @@ export default function App() {
   }, [imageSrc, cropPixels, layout, ratio, rotation])
 
   return (
-    <div className="h-dvh bg-[#0f0f23] text-white flex flex-col max-w-lg mx-auto overflow-hidden">
+    <div className="app-shell">
       <Header onShareClick={() => setShareOpen(true)} />
-
       {!imageSrc ? (
-        <main className="flex-1 p-4 flex flex-col gap-4">
-          <div className="flex flex-col gap-3">
-            {t.steps.map((step, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded-full border border-[#e94560] bg-[#e94560]/15 text-[#e94560] text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
-                  {i + 1}
-                </div>
-                <span className="text-sm text-white/55">{step}</span>
+        <main className="home">
+          <div className="home-hero">
+            <section className="home-content" aria-labelledby="home-title">
+              <h1 id="home-title">{t.headline}</h1>
+              <p className="intro">{t.intro}</p>
+              <ImagePicker
+                onImageSelected={handleImageSelected}
+                onTrySample={() => {
+                  setLayout(GRID_LAYOUTS[1])
+                  handleImageSelected(samplePhoto)
+                }}
+                onError={setError}
+              />
+              {error && <p className="app-error" role="alert">{error}</p>}
+              <p className="privacy-note"><ShieldCheck size={17} aria-hidden="true" /> {t.privatePhoto}</p>
+            </section>
+            <figure className="sample">
+              <div className="sample-tiles" aria-hidden="true">
+                {Array.from({ length: 9 }, (_, index) => (
+                  <span key={index} style={{
+                    backgroundImage: `url(${samplePhoto})`,
+                    backgroundPosition: `${index % 3 * 50}% ${Math.floor(index / 3) * 50}%`,
+                  }} />
+                ))}
               </div>
-            ))}
+              <figcaption><span>{t.preview}</span><span>3 × 3</span></figcaption>
+            </figure>
           </div>
-          <hr className="border-white/10" />
-          <ImagePicker onImageSelected={handleImageSelected} />
+          <ol className="home-steps">
+            {t.steps.map((step, index) => <li key={step}><span>{index + 1}</span>{step}</li>)}
+          </ol>
         </main>
       ) : (
-        <>
-          <div className="flex-1 relative overflow-hidden">
-            <CropArea
-              imageSrc={imageSrc}
-              layout={layout}
-              ratio={ratio}
-              crop={crop}
-              zoom={zoom}
-              rotation={rotation}
-              onCropChange={onCropChange}
-              onZoomChange={onZoomChange}
-              onCropComplete={onCropComplete}
-            />
-            <RotateButton side="left" aria-label="Rotate counterclockwise" onClick={() => setRotation(r => (r + 270) % 360)}>
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-              <path d="M3 3v5h5"/>
-            </RotateButton>
-            <RotateButton side="right" aria-label="Rotate clockwise" onClick={() => setRotation(r => (r + 90) % 360)}>
-              <path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
-              <path d="M21 3v5h-5"/>
-            </RotateButton>
-            <button
-              type="button"
-              onClick={() => { setImageSrc(null); setRotation(0); reset() }}
-              className="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs text-white/70 hover:text-white bg-black/50 border border-white/20 hover:border-white/40 rounded-full px-3 py-1.5 transition-colors whitespace-nowrap"
-            >
-              {t.changePhoto}
-            </button>
-          </div>
-
-          <div
-            className="flex-none border-t border-white/10 px-3 pt-3 bg-[#0f0f23]"
-            style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
-          >
-            {error && <p className="text-red-400 text-xs text-center mb-2">{error}</p>}
-            <GridSelector selected={layout} onChange={handleLayoutChange} />
-            <div className="flex items-center justify-between mt-2">
-              <RatioSelector selected={ratio} onChange={handleRatioChange} />
-              <SaveButton disabled={!cropPixels} loading={loading} onClick={handleSave} />
+        <main className="editor">
+          <section className="editor-preview" aria-labelledby="editor-title">
+            <div className="editor-heading">
+              <h1 id="editor-title">{t.editor}</h1>
+              <ImagePicker compact onImageSelected={handleImageSelected} onError={setError} />
             </div>
-          </div>
-        </>
+            <div className="crop-stage">
+              <CropArea
+                key={imageSrc}
+                imageSrc={imageSrc}
+                layout={layout}
+                ratio={ratio}
+                crop={crop}
+                zoom={zoom}
+                rotation={rotation}
+                onCropChange={onCropChange}
+                onZoomChange={onZoomChange}
+                onCropComplete={onCropComplete}
+              />
+            </div>
+            <div className="crop-tools">
+              <div className="rotate-actions">
+                <button type="button" className="icon-button" aria-label={t.rotateLeft} title={t.rotateLeft} onClick={() => setRotation(r => (r + 270) % 360)}>
+                  <RotateCcw size={19} aria-hidden="true" />
+                </button>
+                <button type="button" className="icon-button" aria-label={t.rotateRight} title={t.rotateRight} onClick={() => setRotation(r => (r + 90) % 360)}>
+                  <RotateCw size={19} aria-hidden="true" />
+                </button>
+              </div>
+              <label className="zoom-control">
+                <ZoomIn size={19} aria-hidden="true" />
+                <span>{t.zoom}</span>
+                <input
+                  type="range"
+                  min={1}
+                  max={3}
+                  step={0.01}
+                  value={zoom}
+                  onChange={event => onZoomChange(event.currentTarget.valueAsNumber)}
+                />
+                <output>{zoom.toFixed(1)}×</output>
+              </label>
+            </div>
+          </section>
+          <aside className="editor-settings">
+            <GridSelector selected={layout} onChange={handleLayoutChange} />
+            <RatioSelector selected={ratio} onChange={handleRatioChange} />
+            {error && <p className="app-error" role="alert">{error}</p>}
+            <SaveButton disabled={!cropPixels} loading={loading} count={layout.rows * layout.cols} onClick={handleSave} />
+          </aside>
+        </main>
       )}
       <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} />
     </div>
-  )
-}
-
-function RotateButton({ side, onClick, children, ...rest }: {
-  side: 'left' | 'right'
-  onClick: () => void
-  children: ReactNode
-  'aria-label': string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`absolute top-2 ${side === 'left' ? 'left-2' : 'right-2'} w-8 h-8 flex items-center justify-center rounded-lg bg-black/50 border border-white/20 text-white/70 hover:text-white hover:border-white/40 transition-colors`}
-      {...rest}
-    >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        {children}
-      </svg>
-    </button>
   )
 }

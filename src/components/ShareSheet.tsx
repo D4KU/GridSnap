@@ -1,6 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Copy, Download, MessageCircle, MessagesSquare, Send, Share2, X } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import { t } from '../i18n'
 import { buildShareUrl, copyToClipboard, shareViaWebShare, APP_URL } from '../utils/shareApp'
+import { downloadShareCard } from '../utils/downloadShareCard'
+
+const logo = `${import.meta.env.BASE_URL}favicon.svg`
+const displayUrl = new URL(APP_URL).host + new URL(APP_URL).pathname
+const platforms = [
+  { id: 'x', label: 'X', icon: null },
+  { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
+  { id: 'telegram', label: 'Telegram', icon: Send },
+] as const
 
 interface Props {
   open: boolean
@@ -8,139 +19,117 @@ interface Props {
 }
 
 export function ShareSheet({ open, onClose }: Props) {
-  const [copied, setCopied] = useState(false)
-  const [wechatCopied, setWechatCopied] = useState(false)
+  return open ? <ShareDialog onClose={onClose} /> : null
+}
 
-  if (!open) return null
+function ShareDialog({ onClose }: Pick<Props, 'onClose'>) {
+  const id = useId()
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const linkRef = useRef<HTMLInputElement>(null)
+  const qrRef = useRef<SVGSVGElement>(null)
+  const [feedback, setFeedback] = useState('')
+  const [savingCard, setSavingCard] = useState(false)
 
-  async function handleCopy() {
-    await copyToClipboard(APP_URL)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  useEffect(() => {
+    const dialog = dialogRef.current!
+    const trigger = document.activeElement
+    dialog.showModal()
+    return () => {
+      dialog.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus()
+    }
+  }, [])
+
+  function close() {
+    dialogRef.current?.close()
+    onClose()
   }
 
-  function handlePlatform(platform: 'x' | 'whatsapp' | 'telegram') {
-    window.open(buildShareUrl(platform, t.shareText), '_blank')
-  }
-
-  async function handleWechat() {
-    await copyToClipboard(APP_URL)
-    setWechatCopied(true)
-    setTimeout(() => setWechatCopied(false), 3000)
+  async function handleCopy(wechat = false) {
+    try {
+      await copyToClipboard(APP_URL)
+      setFeedback(wechat ? t.wechatCopied : t.copied)
+    } catch {
+      setFeedback(t.copyFailed)
+      linkRef.current?.focus()
+      linkRef.current?.select()
+    }
   }
 
   async function handleMore() {
     try {
       await shareViaWebShare('GridSnap', t.shareText)
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') return
-      throw err
+    } catch (error) {
+      if (!(error instanceof Error && error.name === 'AbortError')) setFeedback(t.shareFailed)
+    }
+  }
+
+  async function handleSaveCard() {
+    const qr = qrRef.current
+    if (!qr || savingCard) return
+    setSavingCard(true)
+    setFeedback('')
+    try {
+      await downloadShareCard(qr, logo, t.scan, displayUrl)
+    } catch {
+      setFeedback(t.cardFailed)
+    } finally {
+      setSavingCard(false)
     }
   }
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
+      className="share-dialog"
       data-testid="sheet-backdrop"
-      className="fixed inset-0 z-50 flex items-end"
-      onClick={onClose}
+      aria-labelledby={`${id}-title`}
+      onCancel={event => { event.preventDefault(); close() }}
+      onClick={event => { if (event.target === event.currentTarget) close() }}
     >
-      <div
-        className="relative w-full max-w-lg mx-auto bg-[#1a1a35] rounded-t-2xl border-t border-white/10 px-4 pt-3 pb-8"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="w-8 h-1 bg-white/20 rounded-full mx-auto mb-4" />
-        <p className="text-xs text-white/40 text-center uppercase tracking-widest mb-4">
-          {t.shareTitle}
-        </p>
+      <div className="share-content">
+        <div className="dialog-heading">
+          <h2 id={`${id}-title`}>{t.shareTitle}</h2>
+          <button className="icon-button" type="button" aria-label={t.close} onClick={close}>
+            <X size={21} aria-hidden="true" />
+          </button>
+        </div>
+        <p className="share-intro">{t.shareIntro}</p>
 
-        <div className="flex justify-center gap-5 mb-4">
-          {(['x', 'whatsapp', 'telegram'] as const).map(platform => (
-            <button
-              key={platform}
-              type="button"
-              onClick={() => handlePlatform(platform)}
-              className="flex flex-col items-center gap-1"
-            >
-              <PlatformIcon platform={platform} />
-              <span className="text-xs text-white/40">
-                {platform === 'x' ? 'X' : platform === 'whatsapp' ? 'WhatsApp' : 'Telegram'}
-              </span>
-            </button>
+        <div className="share-card">
+          <div className="brand"><img src={logo} width="32" height="32" alt="" /><span>GridSnap</span></div>
+          <QRCodeSVG ref={qrRef} value={APP_URL} size={200} marginSize={4} level="M" role="img" title={t.scan} />
+          <p>{t.scan}</p>
+          <button type="button" className="secondary-button" onClick={handleSaveCard} disabled={savingCard}>
+            <Download size={16} aria-hidden="true" /> {savingCard ? t.saving : t.saveCard}
+          </button>
+        </div>
+
+        <label className="link-label" htmlFor={`${id}-link`}>{t.appLink}</label>
+        <div className="share-link">
+          <input ref={linkRef} id={`${id}-link`} value={APP_URL} readOnly onFocus={event => event.currentTarget.select()} />
+          <button type="button" className="secondary-button" onClick={() => void handleCopy()}>
+            <Copy size={16} aria-hidden="true" /> <span aria-live="polite">{feedback === t.copied ? t.copied : t.copyLink}</span>
+          </button>
+        </div>
+        <p className="share-feedback" role="status">{feedback === t.copied ? '' : feedback}</p>
+
+        <div className="share-platforms">
+          {platforms.map(({ id, label, icon: Icon }) => (
+            <a key={id} href={buildShareUrl(id, t.shareText)} target="_blank" rel="noopener noreferrer">
+              {Icon ? <Icon size={19} aria-hidden="true" /> : <span className="x-mark" aria-hidden="true">𝕏</span>}{label}
+            </a>
           ))}
-          <button
-            type="button"
-            onClick={handleWechat}
-            className="flex flex-col items-center gap-1"
-          >
-            <WechatIcon />
-            <span className="text-xs text-white/40">WeChat</span>
+          <button type="button" onClick={() => void handleCopy(true)}>
+            <MessagesSquare size={19} aria-hidden="true" />WeChat
           </button>
         </div>
-
-        {wechatCopied && (
-          <p className="text-xs text-[#07C160] text-center mb-3">{t.wechatCopied}</p>
-        )}
-
-        <div className="flex items-center justify-between bg-white/5 rounded-xl px-4 py-3 mb-3">
-          <span className="text-xs text-white/35 font-mono truncate flex-1 mr-3">
-            {APP_URL.replace('https://', '')}
-          </span>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="text-xs font-semibold flex-none text-[#e94560]"
-          >
-            {copied ? t.copied : t.copyLink}
-          </button>
-        </div>
-
         {typeof navigator.share === 'function' && (
-          <button
-            type="button"
-            onClick={handleMore}
-            className="w-full flex items-center justify-center gap-2 border border-white/10 rounded-xl py-3 text-sm text-white/40 hover:text-white/60 transition-colors"
-          >
-            {t.moreOptions}
+          <button type="button" className="text-button device-share" onClick={handleMore}>
+            <Share2 size={17} aria-hidden="true" /> {t.moreOptions}
           </button>
         )}
       </div>
-    </div>
-  )
-}
-
-function PlatformIcon({ platform }: { platform: 'x' | 'whatsapp' | 'telegram' }) {
-  if (platform === 'x') {
-    return (
-      <div className="w-12 h-12 rounded-xl bg-black border border-white/10 flex items-center justify-center text-white font-bold text-lg">
-        𝕏
-      </div>
-    )
-  }
-  if (platform === 'whatsapp') {
-    return (
-      <div className="w-12 h-12 rounded-xl bg-[#25D366] flex items-center justify-center text-xl">
-        💬
-      </div>
-    )
-  }
-  return (
-    <div className="w-12 h-12 rounded-xl bg-[#2CA5E0] flex items-center justify-center text-xl">
-      ✈️
-    </div>
-  )
-}
-
-function WechatIcon() {
-  return (
-    <div className="w-12 h-12 rounded-xl bg-[#07C160] flex items-center justify-center">
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-        <ellipse cx="10" cy="11" rx="7.5" ry="5.5" fill="white" fillOpacity="0.95" />
-        <circle cx="7.5" cy="11" r="1.2" fill="#07C160" />
-        <circle cx="11.5" cy="11" r="1.2" fill="#07C160" />
-        <ellipse cx="19" cy="17" rx="6" ry="4.5" fill="white" fillOpacity="0.75" />
-        <circle cx="16.8" cy="17" r="1" fill="#07C160" />
-        <circle cx="20.2" cy="17" r="1" fill="#07C160" />
-      </svg>
-    </div>
+    </dialog>
   )
 }

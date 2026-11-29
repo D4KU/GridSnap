@@ -5,17 +5,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-npm run dev          # Dev server at http://localhost:5173/GridSnap/
-npm test             # Unit tests (Vitest, run once)
-npm run lint         # ESLint
-npm run build        # tsc + vite build → dist/
-npm run e2e          # Playwright E2E (starts dev server automatically)
+pnpm run dev          # Dev server at http://localhost:5173/GridSnap/
+pnpm test             # Unit tests (Vitest, run once)
+pnpm run lint         # ESLint
+pnpm run typecheck    # TypeScript checks for app, tooling, and tests
+pnpm run build        # tsc + vite build → dist/
+pnpm run e2e          # Playwright E2E (starts dev server automatically)
 
 # Run a single unit test file
-npx vitest run src/utils/shareApp.test.ts
+pnpm exec vitest run src/utils/shareApp.test.ts
 
 # Run a single E2E test
-npx playwright test e2e/grid-overlay.spec.ts
+pnpm exec playwright test e2e/grid-overlay.spec.ts
 ```
 
 E2E tests run against the dev server locally and against `dist/` in CI (`PLAYWRIGHT_BASE_URL=http://localhost:4173/GridSnap/`).
@@ -44,5 +45,4 @@ E2E tests run against the dev server locally and against `dist/` in CI (`PLAYWRI
 - All utils in `src/utils/` are pure functions with no React dependencies — independently testable without rendering.
 - Tailwind CSS only — no CSS files.
 - TypeScript strict mode enforced (`noUnusedLocals`, `noUnusedParameters`, exhaustive switch guards with `never`).
-- `npm ci --legacy-peer-deps` required (peer dep conflict between react-easy-crop and React 19).
 - Grid buttons use `aria-label={layout.label}` (e.g. `"3×3"`) — E2E tests select them via `getByRole('button', { name: '3×3' })`.

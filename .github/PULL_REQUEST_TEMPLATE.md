@@ -12,8 +12,8 @@
 
 ## Testing
 
-- [ ] Unit tests pass (`npm test`)
-- [ ] Linting passes (`npm run lint`)
+- [ ] Unit tests pass (`pnpm test`)
+- [ ] Linting passes (`pnpm run lint`)
 - [ ] Tested manually on mobile browser
 
 ## Screenshots (if UI changes)

@@ -16,7 +16,7 @@ export default defineConfig({
   webServer: {
     // In CI: serve the pre-built dist/ with vite preview.
     // Locally: use the dev server (faster HMR).
-    command: process.env.CI ? 'npm run preview' : 'npm run dev',
+    command: process.env.CI ? 'pnpm run preview' : 'pnpm run dev',
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

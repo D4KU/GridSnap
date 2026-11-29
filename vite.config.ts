@@ -15,8 +15,8 @@ export default defineConfig({
         name: 'GridSnap',
         short_name: 'GridSnap',
         description: 'Split any photo into a grid for Instagram',
-        theme_color: '#0f0f23',
-        background_color: '#0f0f23',
+        theme_color: '#f5f6f2',
+        background_color: '#f5f6f2',
         display: 'standalone',
         orientation: 'portrait',
         icons: [
@@ -26,7 +26,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,jpg,png,svg,woff2}'],
       },
     }),
   ],
