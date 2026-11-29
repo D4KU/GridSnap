@@ -148,3 +148,24 @@ for (const [width, height] of [[1200, 900], [900, 1600]]) {
     expect(Math.abs(exported.circleWidth - exported.circleHeight)).toBeLessThanOrEqual(2)
   })
 }
+
+test('zooms out below 1× and keeps the complete crop covered by the photo', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Try the sample' }).click()
+  const slider = page.getByRole('slider', { name: 'Zoom' })
+  const frame = page.getByTestId('grid-overlay')
+  const image = page.locator('.reactEasyCrop_Image')
+  await expect.poll(async () => Number(await slider.getAttribute('min'))).toBeLessThan(0.9)
+  const start = (await image.boundingBox())!
+  await slider.press('Home')
+  await expect.poll(async () => Number(await slider.inputValue())).toBeLessThan(0.9)
+  const zoomedOut = (await image.boundingBox())!
+  const crop = (await frame.boundingBox())!
+  expect(zoomedOut.width).toBeLessThan(start.width)
+  expect(zoomedOut.x).toBeLessThanOrEqual(crop.x + 1)
+  expect(zoomedOut.y).toBeLessThanOrEqual(crop.y + 1)
+  expect(zoomedOut.x + zoomedOut.width).toBeGreaterThanOrEqual(crop.x + crop.width - 1)
+  expect(zoomedOut.y + zoomedOut.height).toBeGreaterThanOrEqual(crop.y + crop.height - 1)
+  await expect(page.getByRole('button', { name: 'Save 9 tiles' })).toBeEnabled()
+})

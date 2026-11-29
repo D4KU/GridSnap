@@ -1,4 +1,5 @@
 import Cropper from 'react-easy-crop'
+import type { Size } from 'react-easy-crop'
 import { useRef, useCallback, useLayoutEffect, useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { GridLayout, AspectRatio, Point, CropPixels } from '../types'
@@ -10,9 +11,11 @@ interface Props {
   ratio: AspectRatio
   crop: Point
   zoom: number
+  minZoom: number
   rotation: number
   onCropChange: (crop: Point) => void
   onZoomChange: (zoom: number) => void
+  onMinZoomChange: (zoom: number) => void
   onCropComplete: (croppedArea: unknown, croppedAreaPixels: CropPixels) => void
 }
 
@@ -22,14 +25,18 @@ export function CropArea({
   ratio,
   crop,
   zoom,
+  minZoom,
   rotation,
   onCropChange,
   onZoomChange,
+  onMinZoomChange,
   onCropComplete,
 }: Props) {
   const aspect = computeGridAspect(layout.rows, layout.cols, ratio.width, ratio.height)
   const containerRef = useRef<HTMLDivElement>(null)
   const rafRef = useRef<number | null>(null)
+  const mediaSize = useRef<Size | null>(null)
+  const frameSize = useRef<Size | null>(null)
   const [overlayStyle, setOverlayStyle] = useState<CSSProperties>({ display: 'none' })
 
   // Read the crop area dimensions directly from the DOM element that
@@ -85,18 +92,35 @@ export function CropArea({
 
   const isOverlayReady = overlayStyle.display !== 'none' && overlayStyle.width !== undefined
 
+  function handleCropComplete(area: unknown, pixels: CropPixels) {
+    const media = mediaSize.current
+    const frame = frameSize.current
+    if (media && frame && media.width > 0 && media.height > 0) {
+      const sideways = rotation % 180 !== 0
+      const width = sideways ? media.height : media.width
+      const height = sideways ? media.width : media.height
+      // Round up to a slider step so neither edge of the crop can become uncovered.
+      const minimum = Math.max(frame.width / width, frame.height / height)
+      onMinZoomChange(Math.min(3, Math.ceil((minimum - 1e-9) * 100) / 100))
+    }
+    onCropComplete(area, pixels)
+  }
+
   return (
     <div ref={containerRef} className="relative w-full h-full">
       <Cropper
         image={imageSrc}
         crop={crop}
         zoom={zoom}
+        minZoom={minZoom}
         rotation={rotation}
         aspect={aspect}
         objectFit="cover"
         onCropChange={onCropChange}
         onZoomChange={onZoomChange}
-        onCropComplete={onCropComplete as (a: unknown, b: unknown) => void}
+        setMediaSize={size => { mediaSize.current = size }}
+        onCropSizeChange={size => { frameSize.current = size }}
+        onCropComplete={handleCropComplete}
         showGrid={false}
         style={{
           containerStyle: { overflow: 'hidden' },

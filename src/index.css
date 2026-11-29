@@ -136,7 +136,7 @@ html[data-standalone], html[data-standalone] .share-dialog { touch-action: pan-x
 .zoom-control { display: flex; align-items: center; gap: 8px; flex: 0 1 270px; min-width: 0; color: var(--muted); font-size: .85rem; }
 .zoom-control svg { flex: none; }
 .zoom-control input { width: 100%; min-width: 30px; height: 44px; accent-color: var(--accent); }
-.zoom-control output { width: 3ch; flex: none; font-variant-numeric: tabular-nums; }
+.zoom-control output { width: 5ch; text-align: end; flex: none; font-variant-numeric: tabular-nums; }
 .editor-settings { padding: 20px; display: grid; gap: 17px; background: var(--paper); border: 1px solid var(--line); border-radius: 15px; }
 .selector { min-width: 0; }
 .selector legend { font-size: .875rem; font-weight: 750; margin-bottom: 8px; }

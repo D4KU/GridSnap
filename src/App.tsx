@@ -26,7 +26,7 @@ export default function App() {
   const [shareOpen, setShareOpen] = useState(false)
   const [rotation, setRotation] = useState(0)
 
-  const { crop, zoom, cropPixels, onCropChange, onZoomChange, onCropComplete, reset } =
+  const { crop, zoom, minZoom, cropPixels, onCropChange, onZoomChange, onMinZoomChange, onCropComplete, reset } =
     useCropState()
   const snapshot = useMemo(() => ({ imageSrc, cropPixels, layout, ratio, rotation }), [imageSrc, cropPixels, layout, ratio, rotation])
   const [preparedExport, setPreparedExport] = useState<{ snapshot: typeof snapshot; blobs: Blob[] } | null>(null)
@@ -157,9 +157,11 @@ export default function App() {
                 ratio={ratio}
                 crop={crop}
                 zoom={zoom}
+                minZoom={minZoom}
                 rotation={rotation}
                 onCropChange={onCropChange}
                 onZoomChange={onZoomChange}
+                onMinZoomChange={onMinZoomChange}
                 onCropComplete={onCropComplete}
               />
             </div>
@@ -177,13 +179,13 @@ export default function App() {
                 <span>{t.zoom}</span>
                 <input
                   type="range"
-                  min={1}
+                  min={minZoom}
                   max={3}
                   step={0.01}
                   value={zoom}
                   onChange={event => onZoomChange(event.currentTarget.valueAsNumber)}
                 />
-                <output>{zoom.toFixed(1)}×</output>
+                <output>{zoom.toFixed(2).replace(/0$/, '')}×</output>
               </label>
             </div>
           </section>
