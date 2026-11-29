@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 import { fileURLToPath } from 'url'
 import * as path from 'path'
@@ -81,3 +82,69 @@ test('1×1 saves one photo', async ({ page }) => {
   await feedback.getByRole('button', { name: 'Close' }).click()
   await expect(feedback).toHaveCount(0)
 })
+
+for (const [width, height] of [[1200, 900], [900, 1600]]) {
+  test(`preserves photo proportions from preview to export for ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: () => false }))
+    await page.goto('./')
+    const photo = await page.evaluate(({ width, height }) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, width, height)
+      ctx.fillStyle = '#e00000'
+      ctx.beginPath()
+      ctx.arc(width / 2, height / 2, 100, 0, 2 * Math.PI)
+      ctx.fill()
+      return canvas.toDataURL().split(',')[1]
+    }, { width, height })
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'proportion-check.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(photo, 'base64'),
+    })
+    await expect(page.getByTestId('grid-overlay')).toBeVisible()
+    const image = page.locator('.reactEasyCrop_Image')
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => {
+      const style = getComputedStyle(img)
+      return Math.abs(parseFloat(style.width) / parseFloat(style.height) - img.naturalWidth / img.naturalHeight)
+    })).toBeLessThan(0.002)
+
+    const downloadEvent = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Save photo' }).click()
+    const download = await downloadEvent
+    const jpeg = await readFile((await download.path())!)
+    const exported = await page.evaluate(async data => {
+      const image = new Image()
+      image.src = `data:image/jpeg;base64,${data}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(image, 0, 0)
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+      let left = canvas.width
+      let right = 0
+      let top = canvas.height
+      let bottom = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] < 150 || pixels[i + 1] > 60 || pixels[i + 2] > 60) continue
+        const x = (i / 4) % canvas.width
+        const y = Math.floor(i / 4 / canvas.width)
+        left = Math.min(left, x)
+        right = Math.max(right, x)
+        top = Math.min(top, y)
+        bottom = Math.max(bottom, y)
+      }
+      return { width: canvas.width, height: canvas.height, circleWidth: right - left + 1, circleHeight: bottom - top + 1 }
+    }, jpeg.toString('base64'))
+    expect(exported.width).toBe(1080)
+    expect(exported.height).toBe(1080)
+    expect(exported.circleWidth).toBeGreaterThan(100)
+    expect(Math.abs(exported.circleWidth - exported.circleHeight)).toBeLessThanOrEqual(2)
+  })
+}
