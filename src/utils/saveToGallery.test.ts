@@ -49,9 +49,10 @@ describe('saveToGallery — download fallback path', () => {
     vi.restoreAllMocks()
   })
 
-  it('creates one anchor per blob when share API unavailable', async () => {
+  it('downloads a single ZIP when file sharing is unavailable', async () => {
     const blobs = makeBlobs(2)
-    await saveToGallery(blobs)
-    expect(document.createElement).toHaveBeenCalledWith('a')
+    await expect(saveToGallery(blobs)).resolves.toBe('download-started')
+    expect(URL.createObjectURL).toHaveBeenCalledOnce()
+    expect(URL.createObjectURL).toHaveBeenCalledWith(expect.objectContaining({ name: 'gridsnap-tiles.zip' }))
   })
 })

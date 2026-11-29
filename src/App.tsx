@@ -1,5 +1,5 @@
-import { useState, useCallback, useEffect } from 'react'
-import { RotateCcw, RotateCw, ShieldCheck, ZoomIn } from 'lucide-react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
+import { CheckCircle2, RotateCcw, RotateCw, ShieldCheck, ZoomIn } from 'lucide-react'
 import samplePhoto from './assets/alpine-lake.jpg'
 import { Header } from './components/Header'
 import { ImagePicker } from './components/ImagePicker'
@@ -20,12 +20,17 @@ export default function App() {
   const [layout, setLayout] = useState<GridLayout>(GRID_LAYOUTS[0])
   const [ratio, setRatio] = useState<AspectRatio>(ASPECT_RATIOS[0])
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [imageError, setImageError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState(false)
+  const [saveFeedback, setSaveFeedback] = useState<{ text: string; cancelled?: true } | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [rotation, setRotation] = useState(0)
 
   const { crop, zoom, cropPixels, onCropChange, onZoomChange, onCropComplete, reset } =
     useCropState()
+  const snapshot = useMemo(() => ({ imageSrc, cropPixels, layout, ratio, rotation }), [imageSrc, cropPixels, layout, ratio, rotation])
+  const [preparedExport, setPreparedExport] = useState<{ snapshot: typeof snapshot; blobs: Blob[] } | null>(null)
+  const readyBlobs = preparedExport?.snapshot === snapshot ? preparedExport.blobs : null
 
   useEffect(() => {
     return () => {
@@ -36,7 +41,9 @@ export default function App() {
   const handleImageSelected = useCallback(
     (dataUrl: string) => {
       setImageSrc(dataUrl)
-      setError(null)
+      setImageError(null)
+      setSaveError(false)
+      setSaveFeedback(null)
       setRotation(0)
       reset()
     },
@@ -45,33 +52,50 @@ export default function App() {
 
   const handleLayoutChange = useCallback(
     (newLayout: GridLayout) => {
+      if (newLayout.id === layout.id) return
       setLayout(newLayout)
+      setSaveFeedback(null)
       reset()
     },
-    [reset],
+    [layout.id, reset],
   )
 
   const handleRatioChange = useCallback(
     (newRatio: AspectRatio) => {
+      if (newRatio.id === ratio.id) return
       setRatio(newRatio)
+      setSaveFeedback(null)
       reset()
     },
-    [reset],
+    [ratio.id, reset],
   )
 
   const handleSave = useCallback(async () => {
     if (!imageSrc || !cropPixels) return
     setLoading(true)
-    setError(null)
+    setSaveError(false)
+    setSaveFeedback(null)
     try {
-      const blobs = await exportCells(imageSrc, cropPixels, layout, ratio, rotation)
-      await saveToGallery(blobs)
+      const blobs = readyBlobs ?? await exportCells(imageSrc, cropPixels, layout, ratio, rotation)
+      const result = await saveToGallery(blobs)
+      if (result === 'ready') {
+        setPreparedExport({ snapshot, blobs })
+        return
+      }
+      setPreparedExport(null)
+      const text = result === 'shared' ? t.shareCompleted
+        : result === 'opened' ? t.imagesOpened : t.downloadStarted(blobs.length)
+      setSaveFeedback({ text })
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.saveFailed)
+      if (err instanceof Error && err.name === 'AbortError') {
+        setSaveFeedback({ text: t.saveCancelled, cancelled: true })
+      } else {
+        setSaveError(true)
+      }
     } finally {
       setLoading(false)
     }
-  }, [imageSrc, cropPixels, layout, ratio, rotation])
+  }, [imageSrc, cropPixels, layout, ratio, rotation, readyBlobs, snapshot])
 
   return (
     <div className="app-shell">
@@ -88,9 +112,9 @@ export default function App() {
                   setLayout(GRID_LAYOUTS[1])
                   handleImageSelected(samplePhoto)
                 }}
-                onError={setError}
+                onError={setImageError}
               />
-              {error && <p className="app-error" role="alert">{error}</p>}
+              {imageError && <p className="app-error" role="alert">{imageError}</p>}
               <p className="privacy-note"><ShieldCheck size={17} aria-hidden="true" /> {t.privatePhoto}</p>
             </section>
             <figure className="sample">
@@ -114,8 +138,9 @@ export default function App() {
           <section className="editor-preview" aria-labelledby="editor-title">
             <div className="editor-heading">
               <h1 id="editor-title">{t.editor}</h1>
-              <ImagePicker compact onImageSelected={handleImageSelected} onError={setError} />
+              <ImagePicker compact disabled={loading} onImageSelected={handleImageSelected} onError={setImageError} />
             </div>
+            {imageError && <p className="app-error picker-error" role="alert">{imageError}</p>}
             <div className="crop-stage">
               <CropArea
                 key={imageSrc}
@@ -157,8 +182,17 @@ export default function App() {
           <aside className="editor-settings">
             <GridSelector selected={layout} onChange={handleLayoutChange} />
             <RatioSelector selected={ratio} onChange={handleRatioChange} />
-            {error && <p className="app-error" role="alert">{error}</p>}
-            <SaveButton disabled={!cropPixels} loading={loading} count={layout.rows * layout.cols} onClick={handleSave} />
+            {saveError && <p className="app-error" role="alert">{t.saveFailed}</p>}
+            <div className="save-feedback" role="status">
+              {readyBlobs && !loading && !saveFeedback && <p>{t.exportReady}</p>}
+              {saveFeedback && (
+                <p>
+                  {!saveFeedback.cancelled && <CheckCircle2 size={18} aria-hidden="true" />}
+                  {saveFeedback.text}
+                </p>
+              )}
+            </div>
+            <SaveButton disabled={!cropPixels} loading={loading} ready={Boolean(readyBlobs)} count={layout.rows * layout.cols} onClick={handleSave} />
           </aside>
         </main>
       )}

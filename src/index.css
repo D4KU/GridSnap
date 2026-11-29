@@ -72,6 +72,7 @@ html[data-standalone], html[data-standalone] .share-dialog { touch-action: pan-x
 .text-button { color: var(--accent); text-decoration: underline; text-underline-offset: .24em; }
 .text-button:hover:not(:disabled) { background: var(--soft); }
 .app-error { color: #8d342f; font-size: .875rem; }
+.picker-error { margin-bottom: 10px; }
 
 .home, .editor { max-width: 1220px; margin: auto; padding-inline: clamp(20px, 5vw, 72px); }
 .home { padding-block: clamp(36px, 8vh, 112px) 36px; }
@@ -151,6 +152,9 @@ html[data-standalone], html[data-standalone] .share-dialog { touch-action: pan-x
 .grid-glyph i { background: currentColor; border-radius: 1px; }
 .ratio-glyph { height: 19px; border: 1.5px solid currentColor; border-radius: 2px; }
 .save-button { width: 100%; }
+.save-feedback:empty { position: absolute; }
+.save-feedback p { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border-radius: 8px; background: var(--soft); color: var(--accent); font-size: .82rem; }
+.save-feedback svg { flex: none; }
 .save-button:disabled:not([aria-busy="true"]) { cursor: not-allowed; }
 .spinner { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(1turn); } }

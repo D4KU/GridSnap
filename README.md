@@ -45,11 +45,11 @@ Split a photo into a grid for posting to Instagram and other social media. Suppo
 
 1. Open https://kingson4wu.github.io/GridSnap/ in **Chrome**
 2. Tap the menu → **"Install app"** (or accept the banner)
-3. Select image → adjust crop → save. Images download to your Downloads folder.
+3. Select an image, adjust the crop, then save. If system file sharing is unavailable, GridSnap downloads a JPEG for a single photo or a ZIP for multiple tiles.
 
 ### Desktop
 
-Open in any browser. "Save" downloads all tiles to your computer.
+Open in any browser. GridSnap downloads multiple tiles as a ZIP with numbered JPEGs in posting order.
 
 ---
 

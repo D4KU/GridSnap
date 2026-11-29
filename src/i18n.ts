@@ -20,6 +20,14 @@ export const t = {
   rotateRight: zh ? '顺时针旋转' : 'Rotate clockwise',
   saveFailed: zh ? '保存失败，请重试。' : 'Could not save the images. Try again.',
   saving: zh ? '正在保存…' : 'Saving…',
+  downloadStarted: (count: number) => zh
+    ? count === 1 ? '已开始下载照片，请在下载列表中查看。' : `已开始下载包含 ${count} 张切图的 ZIP 压缩包。`
+    : count === 1 ? 'Download started. Check your downloads.' : `ZIP download started with ${count} tiles. Check your downloads.`,
+  shareCompleted: zh ? '图片已交给系统分享。' : 'Images handed off to your device.',
+  saveCancelled: zh ? '已取消保存，可以再次尝试。' : 'Save cancelled. You can try again.',
+  imagesOpened: zh ? '图片已打开，长按图片即可保存。' : 'Images opened. Touch and hold an image to save it.',
+  exportReady: zh ? '图片已生成，点击下方按钮打开系统保存选项。' : 'Your images are ready. Continue to open the device save options.',
+  finishSave: zh ? '继续保存' : 'Continue saving',
   savePhoto: zh ? '保存照片' : 'Save photo',
   saveTiles: (count: number) => zh ? `保存 ${count} 张切图` : `Save ${count} tiles`,
   steps: zh
@@ -36,8 +44,10 @@ export const t = {
   copyFailed: zh ? '请选中链接并手动复制。' : 'Select the link to copy it manually.',
   wechatCopied: zh ? '链接已复制，去微信粘贴分享' : 'Link copied — paste in WeChat to share',
   moreOptions: zh ? '系统分享' : 'Share via device',
+  linkShared: zh ? '链接已交给系统分享。' : 'Link handed off to your device.',
   shareFailed: zh ? '无法打开系统分享。请复制链接。' : 'Could not open device sharing. Copy the link instead.',
   saveCard: zh ? '保存卡片' : 'Save card',
+  cardDownloadStarted: zh ? '分享卡片已开始下载。' : 'Share card download started.',
   cardFailed: zh ? '无法保存卡片。请复制链接或扫描二维码。' : 'Could not save the card. Copy the link or scan the QR code.',
   close: zh ? '关闭' : 'Close',
 }

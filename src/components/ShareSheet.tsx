@@ -57,8 +57,10 @@ function ShareDialog({ onClose }: Pick<Props, 'onClose'>) {
   }
 
   async function handleMore() {
+    setFeedback('')
     try {
       await shareViaWebShare('GridSnap', t.shareText)
+      setFeedback(t.linkShared)
     } catch (error) {
       if (!(error instanceof Error && error.name === 'AbortError')) setFeedback(t.shareFailed)
     }
@@ -71,6 +73,7 @@ function ShareDialog({ onClose }: Pick<Props, 'onClose'>) {
     setFeedback('')
     try {
       await downloadShareCard(qr, logo, t.scan, displayUrl)
+      setFeedback(t.cardDownloadStarted)
     } catch {
       setFeedback(t.cardFailed)
     } finally {
@@ -121,8 +124,8 @@ function ShareDialog({ onClose }: Pick<Props, 'onClose'>) {
             <Copy size={16} aria-hidden="true" /> <span aria-live="polite">{feedback === t.copied ? t.copied : t.copyLink}</span>
           </button>
         </div>
-        <p className="share-feedback" role="status">{feedback === t.copied ? '' : feedback}</p>
 
+        <p className="share-feedback" role="status">{feedback === t.copied ? '' : feedback}</p>
         <div className="share-platforms">
           {platforms.map(({ id, label, icon: Icon }) => (
             <a key={id} href={buildShareUrl(id, t.shareText)} target="_blank" rel="noopener noreferrer">

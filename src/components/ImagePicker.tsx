@@ -4,19 +4,20 @@ import { t } from '../i18n'
 
 interface Props {
   compact?: boolean
+  disabled?: boolean
   onImageSelected: (url: string) => void
   onTrySample?: () => void
   onError: (error: string | null) => void
 }
 
-export function ImagePicker({ compact, onImageSelected, onTrySample, onError }: Props) {
+export function ImagePicker({ compact, disabled, onImageSelected, onTrySample, onError }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [reading, setReading] = useState(false)
   const pending = useRef(false)
 
   async function pick(file?: File) {
-    if (!file || pending.current) return
+    if (!file || disabled || pending.current) return
     pending.current = true
     setReading(true)
     onError(null)
@@ -44,7 +45,7 @@ export function ImagePicker({ compact, onImageSelected, onTrySample, onError }: 
   const button = (
     <button
       type="button"
-      disabled={reading}
+      disabled={disabled || reading}
       className={compact ? 'secondary-button' : 'primary-button'}
       onClick={() => inputRef.current?.click()}
     >

@@ -74,4 +74,5 @@ test('1×1 saves one photo', async ({ page }) => {
   await page.getByRole('button', { name: 'Save photo' }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('gridsnap-1.jpg')
+  await expect(page.getByRole('status').filter({ hasText: 'Download started' })).toBeVisible()
 })

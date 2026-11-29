@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { unzipSync } from 'fflate'
 import { expect, test } from '@playwright/test'
 
 test('opens the sample and exposes the grid and zoom controls on a narrow screen', async ({ page }) => {
@@ -9,7 +11,25 @@ test('opens the sample and exposes the grid and zoom controls on a narrow screen
   await expect(page.getByRole('button', { name: 'Save 9 tiles' })).toBeEnabled()
   await page.getByRole('slider', { name: 'Zoom' }).fill('1.5')
   await expect(page.getByText('1.5×')).toBeVisible()
+  await page.getByRole('button', { name: '3×3', exact: true }).click()
+  await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveValue('1.5')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
+test('recovers from an unreadable photo without losing the editor', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Try the sample' }).click()
+  const fileInput = page.locator('input[type=file]')
+  await fileInput.setInputFiles({
+    name: 'broken.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('invalid image'),
+  })
+  await expect(page.getByRole('alert')).toContainText('Could not open this photo')
+  await expect(page.getByTestId('grid-overlay')).toBeVisible()
+  await fileInput.setInputFiles('e2e/fixtures/test.png')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Save 9 tiles' })).toBeEnabled()
 })
 
 test('downloads the branded share card and restores focus when the dialog closes', async ({ page }) => {
@@ -37,9 +57,26 @@ test('downloads the branded share card and restores focus when the dialog closes
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('gridsnap-share.png')
   expect(await download.failure()).toBeNull()
+  await expect(dialog.getByRole('status')).toHaveText('Share card download started.')
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(shareButton).toBeFocused()
+})
+
+test('allows retry when the native save sheet is cancelled', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperties(navigator, {
+      canShare: { value: () => true },
+      share: { value: async () => { throw new DOMException('Cancelled', 'AbortError') } },
+    })
+  })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Try the sample' }).click()
+  const save = page.getByRole('button', { name: 'Save 9 tiles' })
+  await save.click()
+  await expect(page.getByRole('status').filter({ hasText: 'Save cancelled.' })).toBeVisible()
+  await expect(save).toBeEnabled()
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
 test('keeps the header and share controls below the top safe area', async ({ page }) => {
@@ -89,4 +126,43 @@ test('locks page zoom only in standalone mode and keeps crop zoom available', as
   await page.getByRole('button', { name: 'Try the sample' }).click()
   await page.getByRole('slider', { name: 'Zoom' }).fill('1.5')
   await expect(page.getByText('1.5×')).toBeVisible()
+})
+
+
+test('downloads all nine numbered tiles together in one ZIP', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => false })
+  })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Try the sample' }).click()
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save 9 tiles' }).click()
+  const download = await downloading
+  expect(download.suggestedFilename()).toBe('gridsnap-tiles.zip')
+  const entries = unzipSync(await readFile((await download.path())!))
+  expect(Object.keys(entries)).toEqual(Array.from({ length: 9 }, (_, index) => `gridsnap-${index + 1}.jpg`))
+  for (const bytes of Object.values(entries)) {
+    expect(Array.from(bytes.subarray(0, 2))).toEqual([0xff, 0xd8])
+  }
+  await expect(page.getByRole('status').filter({ hasText: 'ZIP download started with 9 tiles' })).toBeVisible()
+})
+
+test('reuses generated tiles when system sharing needs a fresh tap', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperties(navigator, {
+      userActivation: { get: () => ({ isActive: sessionStorage.getItem('fresh-tap') === 'yes' }) },
+      canShare: { value: () => true },
+      share: { value: async ({ files }: ShareData) => {
+        sessionStorage.setItem('shared-files', String(files?.length))
+      } },
+    })
+  })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Try the sample' }).click()
+  await page.getByRole('button', { name: 'Save 9 tiles' }).click()
+  await expect(page.getByText('Your images are ready.', { exact: false })).toBeVisible()
+  await page.evaluate(() => sessionStorage.setItem('fresh-tap', 'yes'))
+  await page.getByRole('button', { name: 'Continue saving' }).click()
+  await expect(page.getByText('Images handed off to your device.')).toBeVisible()
+  expect(await page.evaluate(() => sessionStorage.getItem('shared-files'))).toBe('9')
 })
