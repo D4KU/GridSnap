@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { ArrowLeft, CheckCircle2, RotateCcw, RotateCw, Share2, ShieldCheck, X, ZoomIn } from 'lucide-react'
-import samplePhoto from './assets/alpine-lake.jpg'
+import samplePhoto from './assets/sample-lake.jpg'
 import { Header } from './components/Header'
 import { ImagePicker } from './components/ImagePicker'
 import { CropArea } from './components/CropArea'
@@ -135,12 +135,8 @@ export default function App() {
             </section>
             <figure className="sample">
               <div className="sample-tiles" aria-hidden="true">
-                {Array.from({ length: 9 }, (_, index) => (
-                  <span key={index} style={{
-                    backgroundImage: `url(${samplePhoto})`,
-                    backgroundPosition: `${index % 3 * 50}% ${Math.floor(index / 3) * 50}%`,
-                  }} />
-                ))}
+                <img src={samplePhoto} alt="" width="2000" height="1500" />
+                {Array.from({ length: 9 }, (_, index) => <span key={index} />)}
               </div>
               <figcaption><span>{t.preview}</span><span>3 × 3</span></figcaption>
             </figure>

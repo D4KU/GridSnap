@@ -114,5 +114,3 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and feature requests are wel
 ## License
 
 [MIT](LICENSE) © Kingson Wu
-
-Sample photo by [Luca Bravo](https://unsplash.com/photos/brown-house-near-body-of-water-zAjdgNXsMeg) on Unsplash.

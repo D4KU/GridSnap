@@ -104,8 +104,20 @@ html[data-standalone], html[data-standalone] .share-dialog { touch-action: pan-x
 .photo-picker[data-dragging="true"] { background: var(--soft); border-color: var(--accent); }
 .privacy-note { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .82rem; margin-top: 13px; }
 .sample { min-width: 0; padding: clamp(10px, 2vw, 21px); border: 1px solid var(--line); border-radius: 20px; background: #e9ede6; }
-.sample-tiles { display: grid; grid-template-columns: repeat(3, 1fr); aspect-ratio: 3 / 2; gap: clamp(3px, .55vw, 8px); overflow: hidden; border-radius: 10px; }
-.sample-tiles span { background-size: 300% 300%; background-repeat: no-repeat; }
+.sample-tiles {
+  --tile-divider: clamp(3px, .55vw, 8px);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.sample-tiles img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 92%; }
+.sample-tiles span { position: relative; }
+.sample-tiles span:not(:nth-of-type(3n)) { border-inline-end: var(--tile-divider) solid #e9ede6; }
+.sample-tiles span:nth-of-type(-n+6) { border-block-end: var(--tile-divider) solid #e9ede6; }
 .sample figcaption { display: flex; justify-content: space-between; margin-top: 12px; color: var(--muted); font-size: .78rem; font-weight: 650; }
 .home-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: clamp(28px, 6vh, 68px); padding: 18px 0 0; border-top: 1px solid var(--line); }
 .home-steps li { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .875rem; }
