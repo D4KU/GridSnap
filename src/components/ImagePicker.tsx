@@ -18,6 +18,7 @@ export function ImagePicker({ compact, disabled, onImageSelected, onTrySample, o
 
   async function pick(file?: File) {
     if (!file || disabled || pending.current) return
+    const input = inputRef.current
     pending.current = true
     setReading(true)
     onError(null)
@@ -26,13 +27,14 @@ export function ImagePicker({ compact, disabled, onImageSelected, onTrySample, o
       const image = new Image()
       image.src = url
       await image.decode()
-      onImageSelected(url)
+      if (input?.isConnected) onImageSelected(url)
+      else URL.revokeObjectURL(url)
     } catch {
       URL.revokeObjectURL(url)
-      onError(t.imageFailed)
+      if (input?.isConnected) onError(t.imageFailed)
     } finally {
       pending.current = false
-      setReading(false)
+      if (input?.isConnected) setReading(false)
     }
   }
 
@@ -47,14 +49,16 @@ export function ImagePicker({ compact, disabled, onImageSelected, onTrySample, o
       type="button"
       disabled={disabled || reading}
       className={compact ? 'secondary-button' : 'primary-button'}
+      aria-label={reading ? t.openingPhoto : compact ? t.changePhoto : t.selectPhoto}
+      title={compact ? t.changePhoto : undefined}
       onClick={() => inputRef.current?.click()}
     >
       {compact ? <RefreshCw size={16} aria-hidden="true" /> : <ImagePlus size={19} aria-hidden="true" />}
-      {reading ? t.openingPhoto : compact ? t.changePhoto : t.selectPhoto}
+      <span>{reading ? t.openingPhoto : compact ? t.changePhoto : t.selectPhoto}</span>
     </button>
   )
 
-  if (compact) return <div>{input}{button}</div>
+  if (compact) return <div className="editor-photo-picker">{input}{button}</div>
 
   return (
     <div className="picker-actions">

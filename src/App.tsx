@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
-import { CheckCircle2, RotateCcw, RotateCw, Share2, ShieldCheck, X, ZoomIn } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, RotateCcw, RotateCw, Share2, ShieldCheck, X, ZoomIn } from 'lucide-react'
 import samplePhoto from './assets/alpine-lake.jpg'
 import { Header } from './components/Header'
 import { ImagePicker } from './components/ImagePicker'
@@ -55,9 +55,10 @@ export default function App() {
       if (newLayout.id === layout.id) return
       setLayout(newLayout)
       setSaveFeedback(null)
-      reset()
+      setSaveError(false)
+      setPreparedExport(null)
     },
-    [layout.id, reset],
+    [layout.id],
   )
 
   const handleRatioChange = useCallback(
@@ -65,10 +66,23 @@ export default function App() {
       if (newRatio.id === ratio.id) return
       setRatio(newRatio)
       setSaveFeedback(null)
-      reset()
+      setSaveError(false)
+      setPreparedExport(null)
     },
-    [ratio.id, reset],
+    [ratio.id],
   )
+
+  function handleBackHome() {
+    setImageSrc(null)
+    setLayout(GRID_LAYOUTS[0])
+    setRatio(ASPECT_RATIOS[0])
+    setRotation(0)
+    setImageError(null)
+    setSaveError(false)
+    setSaveFeedback(null)
+    setPreparedExport(null)
+    reset()
+  }
 
   const handleSave = useCallback(async () => {
     if (!imageSrc || !cropPixels) return
@@ -139,6 +153,9 @@ export default function App() {
         <main className="editor">
           <div className="editor-header">
             <div className="editor-heading">
+              <button className="icon-button" type="button" aria-label={t.backHome} title={t.backHome} disabled={loading} onClick={handleBackHome}>
+                <ArrowLeft size={20} aria-hidden="true" />
+              </button>
               <h1 id="editor-title">{t.editor}</h1>
               <ImagePicker compact disabled={loading} onImageSelected={handleImageSelected} onError={setImageError} />
               <button className="icon-button editor-share" type="button" aria-label={t.share} onClick={() => setShareOpen(true)}>

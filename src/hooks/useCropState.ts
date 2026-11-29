@@ -20,6 +20,7 @@ export function useCropState() {
   const reset = useCallback(() => {
     setCrop({ x: 0, y: 0 })
     setZoom(1)
+    setMinZoom(1)
     setCropPixels(null)
   }, [])
 

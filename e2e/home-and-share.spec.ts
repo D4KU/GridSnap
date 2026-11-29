@@ -205,3 +205,50 @@ test('keeps the mobile crop and controls within one screen in iPhone Home Screen
   const portrait = (await overlay.boundingBox())!
   expect(portrait.height).toBeGreaterThanOrEqual(stage.height - 2)
 })
+
+test('keeps the framing and zoom when changing the number of square tiles', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Try the sample' }).click()
+  const slider = page.getByRole('slider', { name: 'Zoom' })
+  await expect.poll(async () => Number(await slider.getAttribute('min'))).toBeLessThanOrEqual(0.8)
+  await slider.fill('0.8')
+  const image = page.locator('.reactEasyCrop_Image')
+  const centered = (await image.boundingBox())!.x
+  const cropper = page.getByTestId('cropper')
+  await cropper.press('ArrowRight')
+  await cropper.press('ArrowRight')
+  await cropper.press('ArrowRight')
+  const panned = (await image.boundingBox())!.x
+  const reducedZoom = await slider.inputValue()
+  expect(Number(reducedZoom)).toBeLessThan(1)
+  expect(Math.abs(panned - centered)).toBeGreaterThan(2)
+  await page.getByRole('button', { name: '2×2', exact: true }).click()
+  await expect(slider).toHaveValue(reducedZoom)
+  expect((await image.boundingBox())!.x).toBeCloseTo(panned)
+  await expect(page.getByRole('button', { name: 'Save 4 tiles' })).toBeEnabled()
+
+  await slider.fill('1.6')
+  const increasedZoom = await slider.inputValue()
+  expect(Number(increasedZoom)).toBeGreaterThan(1)
+  await page.getByRole('button', { name: '2×3', exact: true }).click()
+  await expect(slider).toHaveValue(increasedZoom)
+  await expect(page.getByRole('button', { name: 'Save 6 tiles' })).toBeEnabled()
+})
+
+test('clears the current photo and returns home from a narrow editor', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Try the sample' }).click()
+  const back = page.getByRole('button', { name: 'Clear photo and return home' })
+  for (const button of [back, page.getByRole('button', { name: 'Change photo' }), page.getByRole('button', { name: 'Save 9 tiles' })]) {
+    await expect(button).toBeInViewport({ ratio: 1 })
+  }
+  await page.getByRole('slider', { name: 'Zoom' }).fill('1.5')
+  await back.click()
+  await expect(page.getByRole('button', { name: 'Choose a photo' })).toBeVisible()
+  await expect(page.getByTestId('grid-overlay')).toHaveCount(0)
+  await page.locator('input[type=file]').setInputFiles('e2e/fixtures/test.png')
+  await expect(page.getByRole('button', { name: '1×1', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveValue('1')
+})

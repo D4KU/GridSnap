@@ -6,6 +6,7 @@ export const t = {
   intro: zh ? '自由裁剪照片，或把它切成可直接发布的网格。' : 'Crop a single photo or split it into a grid, ready to post.',
   selectPhoto: zh ? '选择照片' : 'Choose a photo',
   changePhoto: zh ? '更换照片' : 'Change photo',
+  backHome: zh ? '清除照片并返回首页' : 'Clear photo and return home',
   openingPhoto: zh ? '正在打开…' : 'Opening…',
   dropPhoto: zh ? '也可将照片拖放到这里' : 'or drop a photo here',
   imageFailed: zh ? '无法打开这张照片。请试试 JPEG、PNG 或 WebP。' : 'Could not open this photo. Try a JPEG, PNG, or WebP.',

@@ -264,6 +264,8 @@ body:has(.share-dialog[open]) { overflow: hidden; }
   .editor-heading .secondary-button, .editor-heading .save-button { padding-inline: 9px; }
   .editor-heading .save-button { min-height: 44px; margin-inline-start: auto; }
   .editor-share { display: inline-flex; }
+  .editor-photo-picker .secondary-button { width: 44px; padding: 0; }
+  .editor-photo-picker .secondary-button span { display: none; }
   .editor-header .picker-error { margin: 0 8px 6px; }
   .editor-preview { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
   .crop-stage { height: auto; min-height: 0; border-radius: 0; }
