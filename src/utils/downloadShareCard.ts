@@ -12,8 +12,13 @@ export async function downloadShareCard(qr: SVGSVGElement, logo: string, caption
   const qrSize = modules * Math.floor(490 / modules)
   qrImage.setAttribute('width', String(qrSize))
   qrImage.setAttribute('height', String(qrSize))
+  // SVG images rasterized through a data URL cannot load external resources.
+  const response = await fetch(logo)
+  if (!response.ok) throw new Error('Could not load the GridSnap logo')
+  const logoUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(await response.text())}`
+  qrImage.querySelector('image')?.setAttribute('href', logoUrl)
   const qrUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(qrImage))}`
-  const [code, mark] = await Promise.all([loadImage(qrUrl), loadImage(logo)])
+  const [code, mark] = await Promise.all([loadImage(qrUrl), loadImage(logoUrl)])
 
   const canvas = document.createElement('canvas')
   canvas.width = 720

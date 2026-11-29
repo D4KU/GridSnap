@@ -18,7 +18,19 @@ test('downloads the branded share card and restores focus when the dialog closes
   await shareButton.click()
 
   const dialog = page.getByRole('dialog', { name: 'Share GridSnap' })
-  await expect(dialog.getByRole('img', { name: 'Scan to open GridSnap' })).toBeVisible()
+  const qr = dialog.getByRole('img', { name: 'Scan to open GridSnap' })
+  await expect(qr).toBeVisible()
+  await expect(qr.locator('image')).toHaveAttribute('href', /favicon\.svg$/)
+  const offset = await qr.evaluate((svg: SVGSVGElement) => {
+    const logo = svg.querySelector('image')!
+    const { width, height } = svg.viewBox.baseVal
+    return {
+      x: logo.x.baseVal.value + logo.width.baseVal.value / 2 - width / 2,
+      y: logo.y.baseVal.value + logo.height.baseVal.value / 2 - height / 2,
+    }
+  })
+  expect(offset.x).toBeCloseTo(0)
+  expect(offset.y).toBeCloseTo(0)
   await expect(dialog.getByRole('textbox', { name: 'App link' })).toHaveValue('https://kingson4wu.github.io/GridSnap/')
   const downloadPromise = page.waitForEvent('download')
   await dialog.getByRole('button', { name: 'Save card' }).click()
@@ -60,6 +72,13 @@ test('locks page zoom only in standalone mode and keeps crop zoom available', as
   await page.reload()
   await expect(viewport).toHaveAttribute('content', /maximum-scale=1, user-scalable=no/)
   await expect(page.locator('html')).toHaveCSS('touch-action', 'pan-x pan-y')
+  await page.setViewportSize({ width: 390, height: 600 })
+  await page.locator('html').evaluate(element => element.style.setProperty('--safe-area-top', '59px'))
+  expect((await page.getByRole('banner').boundingBox())?.y).toBeGreaterThanOrEqual(91)
+  await page.getByRole('button', { name: 'Share', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Share GridSnap' })
+  expect((await dialog.boundingBox())?.y).toBeGreaterThanOrEqual(91)
+  await dialog.getByRole('button', { name: 'Close' }).click()
   const gestures = await page.evaluate(() => ({
     modifiedWheel: window.dispatchEvent(new WheelEvent('wheel', { ctrlKey: true, cancelable: true })),
     plainWheel: window.dispatchEvent(new WheelEvent('wheel', { cancelable: true })),

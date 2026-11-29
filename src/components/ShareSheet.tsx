@@ -98,7 +98,16 @@ function ShareDialog({ onClose }: Pick<Props, 'onClose'>) {
 
         <div className="share-card">
           <div className="brand"><img src={logo} width="32" height="32" alt="" /><span>GridSnap</span></div>
-          <QRCodeSVG ref={qrRef} value={APP_URL} size={200} marginSize={4} level="M" role="img" title={t.scan} />
+          <QRCodeSVG
+            ref={qrRef}
+            value={APP_URL}
+            size={200}
+            marginSize={4}
+            level="H"
+            imageSettings={{ src: logo, width: 32, height: 32, excavate: true }}
+            role="img"
+            title={t.scan}
+          />
           <p>{t.scan}</p>
           <button type="button" className="secondary-button" onClick={handleSaveCard} disabled={savingCard}>
             <Download size={16} aria-hidden="true" /> {savingCard ? t.saving : t.saveCard}

@@ -5,9 +5,10 @@
   color: #182e29;
   background: var(--app-background);
   font-synthesis: none;
-  scroll-padding-top: var(--safe-area-top);
+  scroll-padding-top: var(--content-inset-top);
   --app-background: #f5f6f2;
   --safe-area-top: env(safe-area-inset-top, 0px);
+  --content-inset-top: var(--safe-area-top);
   --ink: #182e29;
   --muted: #52655d;
   --line: #d9e2d9;
@@ -17,17 +18,20 @@
   --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Songti SC", serif;
 }
 
+/* iOS Home Screen status-bar blur extends below env(safe-area-inset-top). */
+:root[data-apple-standalone] { --content-inset-top: calc(var(--safe-area-top) + 32px); }
+
 button, a { -webkit-tap-highlight-color: transparent; }
 button, input { font: inherit; }
 button:not(:disabled) { cursor: pointer; }
 button:disabled { cursor: wait; opacity: .55; }
 :focus-visible { outline: 2px solid #347a64; outline-offset: 3px; }
-.app-shell { min-height: 100dvh; padding-top: var(--safe-area-top); }
+.app-shell { min-height: 100dvh; padding-top: var(--content-inset-top); }
 .app-shell::before {
   content: "";
   position: fixed;
   inset: 0 0 auto;
-  height: var(--safe-area-top);
+  height: var(--content-inset-top);
   z-index: 1;
   pointer-events: none;
   background: var(--app-background);
@@ -153,9 +157,9 @@ html[data-standalone], html[data-standalone] .share-dialog { touch-action: pan-x
 
 .share-dialog {
   position: fixed;
-  inset: var(--safe-area-top) 0 0;
+  inset: var(--content-inset-top) 0 0;
   width: min(100% - 28px, 470px);
-  max-height: calc(100dvh - var(--safe-area-top) - 28px);
+  max-height: calc(100dvh - var(--content-inset-top) - 28px);
   margin: auto;
   padding: 0;
   overflow: auto;
@@ -218,7 +222,7 @@ body:has(.share-dialog[open]) { overflow: hidden; }
   .zoom-control svg { display: none; }
 }
 @media (max-width: 540px) {
-  .share-dialog { inset: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - max(12px, var(--safe-area-top))); border-radius: 18px 18px 0 0; }
+  .share-dialog { inset: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - max(12px, var(--content-inset-top))); border-radius: 18px 18px 0 0; }
   .share-content { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {

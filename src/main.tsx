@@ -6,8 +6,10 @@ import { locale } from './i18n'
 
 document.documentElement.lang = locale
 
-const standalone = window.matchMedia('(display-mode: standalone)').matches
-  || ('standalone' in navigator && navigator.standalone === true)
+const appleStandalone = 'standalone' in navigator && navigator.standalone === true
+const standalone = appleStandalone || window.matchMedia('(display-mode: standalone)').matches
+
+if (appleStandalone) document.documentElement.setAttribute('data-apple-standalone', '')
 
 if (standalone) {
   document.documentElement.setAttribute('data-standalone', '')
