@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { t } from './i18n'
 import App from './App'
@@ -26,6 +26,25 @@ describe('Home empty state', () => {
 })
 
 describe('share strings', () => {
+  it.each([
+    ['en-US', 'Save Image', 'Save 3 Images', 'View More'],
+    ['zh-CN', '存储图像', '存储 3 张图像', '查看更多'],
+    ['zh-TW', '儲存影像', '儲存 3 張影像', '查看更多'],
+    ['ja-JP', 'Save Image', 'Save 3 Images', 'View More'],
+  ])('explains single and batch photo saving for %s', async (language, single, batch, more) => {
+    vi.resetModules()
+    const languageGetter = vi.spyOn(navigator, 'language', 'get').mockReturnValue(language)
+    try {
+      const { t: localized } = await import('./i18n')
+      expect(localized.saveToPhotosHint(1)).toContain(single)
+      expect(localized.saveToPhotosHint(3)).toContain(batch)
+      expect(localized.saveToPhotosHint(3)).toContain(more)
+    } finally {
+      languageGetter.mockRestore()
+      vi.resetModules()
+    }
+  })
+
   it('has all 5 share keys as non-empty strings', () => {
     for (const key of ['shareTitle', 'shareText', 'copyLink', 'copied', 'moreOptions'] as const) {
       expect(typeof t[key]).toBe('string')

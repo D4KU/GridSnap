@@ -150,6 +150,7 @@ test('downloads all nine numbered tiles together in one ZIP', async ({ page }) =
 test('reuses generated tiles when system sharing needs a fresh tap', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperties(navigator, {
+      userAgent: { value: 'iPhone' },
       userActivation: { get: () => ({ isActive: sessionStorage.getItem('fresh-tap') === 'yes' }) },
       canShare: { value: () => true },
       share: { value: async ({ files }: ShareData) => {
@@ -164,7 +165,7 @@ test('reuses generated tiles when system sharing needs a fresh tap', async ({ pa
   await expect(page.getByText('Your images are ready.', { exact: false })).toBeVisible()
   await page.evaluate(() => sessionStorage.setItem('fresh-tap', 'yes'))
   await page.getByRole('button', { name: 'Continue saving' }).click()
-  await expect(page.getByText('Choose where to save in the system menu.')).toBeInViewport()
+  await expect(page.getByText(/Save 9 Images.*down-arrow icon.*View More/)).toBeInViewport()
   await page.evaluate(() => window.dispatchEvent(new Event('test-share-complete')))
   await expect(page.getByText('Images handed off to your device.')).toBeInViewport()
   expect(await page.evaluate(() => sessionStorage.getItem('shared-files'))).toBe('9')

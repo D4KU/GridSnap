@@ -15,6 +15,9 @@ import type { GridLayout, AspectRatio } from './types'
 import { t } from './i18n'
 import { ShareSheet } from './components/ShareSheet'
 
+const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+
 export default function App() {
   const [imageSrc, setImageSrc] = useState<string | null>(null)
   const [layout, setLayout] = useState<GridLayout>(GRID_LAYOUTS[0])
@@ -91,7 +94,9 @@ export default function App() {
     setSaveFeedback(null)
     try {
       const blobs = readyBlobs ?? await exportCells(imageSrc, cropPixels, layout, ratio, rotation)
-      const result = await saveToGallery(blobs, () => setSaveFeedback({ text: t.systemSaveOpen }))
+      const result = await saveToGallery(blobs, () => {
+        setSaveFeedback({ text: isAppleMobile ? t.saveToPhotosHint(blobs.length) : t.systemSaveOpen })
+      })
       if (result === 'ready') {
         setSaveFeedback(null)
         setPreparedExport({ snapshot, blobs })

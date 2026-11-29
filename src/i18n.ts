@@ -1,5 +1,19 @@
 export const locale = navigator.language.startsWith('zh') ? 'zh' : 'en'
 const zh = locale === 'zh'
+const traditionalChinese = /^zh-(hant|tw|hk|mo)(-|$)/i.test(navigator.language)
+
+function saveToPhotosHint(count: number): string {
+  if (traditionalChinese) {
+    const action = count === 1 ? '儲存影像' : `儲存 ${count} 張影像`
+    return `在系統選單點「${action}」（向下箭頭圖示），即可存到「照片」。沒看到時，請往下捲動或點「查看更多」。`
+  }
+  if (zh) {
+    const action = count === 1 ? '存储图像' : `存储 ${count} 张图像`
+    return `在系统菜单点「${action}」（向下箭头图标），即可保存到相册。没看到时，请向下滚动或点「查看更多」。`
+  }
+  const action = count === 1 ? 'Save Image' : `Save ${count} Images`
+  return `Tap “${action}” (the down-arrow icon) to save to Photos. If it’s hidden, scroll down or tap “View More”.`
+}
 
 export const t = {
   headline: zh ? '把一张照片，裁成一组。' : 'One photo.\nA perfect grid.',
@@ -23,6 +37,7 @@ export const t = {
   saving: zh ? '正在保存…' : 'Saving…',
   exportComplete: zh ? '图片已生成' : 'Export complete',
   systemSaveOpen: zh ? '请在系统菜单中选择保存位置。' : 'Choose where to save in the system menu.',
+  saveToPhotosHint,
   downloadStarted: (count: number) => zh
     ? count === 1 ? '已开始下载照片，请在下载列表中查看。' : `已开始下载包含 ${count} 张切图的 ZIP 压缩包。`
     : count === 1 ? 'Download started. Check your downloads.' : `ZIP download started with ${count} tiles. Check your downloads.`,
