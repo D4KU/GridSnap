@@ -53,19 +53,25 @@ export const t = {
     : ['Choose a photo from your library', 'Set the grid and aspect ratio', 'Save the tiles and post them in order'],
   share: zh ? '分享' : 'Share',
   shareTitle: zh ? '分享 GridSnap' : 'Share GridSnap',
-  shareText: zh ? 'GridSnap · 自由裁剪照片和网格切图' : 'GridSnap · Crop photos and split them into grids',
-  shareIntro: zh ? '发送应用链接，或保存二维码卡片发给朋友。' : 'Send the app link or save a QR card to pass along.',
+  shareIntro: zh ? '扫码打开，或把这张卡片发给朋友。' : 'Scan to open GridSnap or send this card to a friend.',
   scan: zh ? '扫码打开 GridSnap' : 'Scan to open GridSnap',
-  appLink: zh ? '应用链接' : 'App link',
-  copyLink: zh ? '复制' : 'Copy',
-  copied: zh ? '已复制' : 'Copied!',
-  copyFailed: zh ? '请选中链接并手动复制。' : 'Select the link to copy it manually.',
-  wechatCopied: zh ? '链接已复制，去微信粘贴分享' : 'Link copied — paste in WeChat to share',
-  moreOptions: zh ? '系统分享' : 'Share via device',
-  linkShared: zh ? '链接已交给系统分享。' : 'Link handed off to your device.',
-  shareFailed: zh ? '无法打开系统分享。请复制链接。' : 'Could not open device sharing. Copy the link instead.',
+  scanHelp: zh ? '卡片在这台手机上？可在「照片」中长按二维码，或用 Google Lens 扫描图片。' : 'Card on this phone? Touch and hold the code in Photos, or scan the image with Google Lens.',
+  installTitle: zh ? '安装到主屏幕' : 'Add to your home screen',
+  installSteps: [
+    { platform: 'iPhone / iPad · Safari', text: zh
+      ? '点「分享」→「添加到主屏幕」。如有「作为网页 App 打开」选项，请开启，再点「添加」。'
+      : 'Tap Share, then Add to Home Screen. If Open as Web App appears, turn it on and tap Add.' },
+    { platform: 'Android · Chrome', text: zh
+      ? '点右上角菜单 →「安装并创建快捷方式」或「添加到主屏幕」→「安装」。'
+      : 'Open the top-right menu. Choose Install and create shortcut or Add to home screen, then tap Install.' },
+  ],
+  shareCard: zh ? '分享卡片' : 'Share card',
   saveCard: zh ? '保存卡片' : 'Save card',
+  preparingCard: zh ? '正在生成卡片…' : 'Preparing card…',
+  retryCard: zh ? '重新生成卡片' : 'Retry card',
+  cardShared: zh ? '卡片已交给系统分享。' : 'Card handed off to your device.',
+  cardShareFailed: zh ? '无法打开系统分享。你可以保存卡片后发送。' : 'Could not open sharing. Save the card to send it instead.',
   cardDownloadStarted: zh ? '分享卡片已开始下载。' : 'Share card download started.',
-  cardFailed: zh ? '无法保存卡片。请复制链接或扫描二维码。' : 'Could not save the card. Copy the link or scan the QR code.',
+  cardFailed: zh ? '无法生成卡片。可以重试，或直接扫描上方二维码。' : 'Could not prepare the card. Try again or scan the QR code above.',
   close: zh ? '关闭' : 'Close',
 }

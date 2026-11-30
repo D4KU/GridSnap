@@ -51,12 +51,17 @@ test('downloads the branded share card and restores focus when the dialog closes
   })
   expect(offset.x).toBeCloseTo(0)
   expect(offset.y).toBeCloseTo(0)
-  await expect(dialog.getByRole('textbox', { name: 'App link' })).toHaveValue('https://kingson4wu.github.io/GridSnap/')
+  await expect(dialog.getByRole('textbox')).toHaveCount(0)
+  await expect(dialog.getByRole('link')).toHaveCount(0)
+  await expect(dialog.getByRole('heading', { name: 'Add to your home screen' })).toBeVisible()
   const downloadPromise = page.waitForEvent('download')
   await dialog.getByRole('button', { name: 'Save card' }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('gridsnap-share.png')
   expect(await download.failure()).toBeNull()
+  const png = await readFile((await download.path())!)
+  expect(png.readUInt32BE(16)).toBe(720)
+  expect(png.readUInt32BE(20)).toBeGreaterThan(960)
   await expect(dialog.getByRole('status')).toHaveText('Share card download started.')
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
@@ -254,7 +259,7 @@ test('clears the current photo and returns home from a narrow editor', async ({ 
   await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveValue('1')
 })
 
-test('hides installed-app scrollbars while keeping scrolling and link selection', async ({ page }) => {
+test('hides installed-app scrollbars while keeping installation instructions scrollable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 470 })
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'standalone', {
@@ -279,12 +284,28 @@ test('hides installed-app scrollbars while keeping scrolling and link selection'
   const dialog = page.getByRole('dialog')
   await expect(dialog).toHaveCSS('scrollbar-width', 'none')
   await expect(dialog).toHaveCSS('overscroll-behavior', 'none')
-  const link = dialog.getByRole('textbox', { name: 'App link' })
-  await expect(link).toHaveCSS('font-size', '16px')
   await dialog.evaluate(element => { element.scrollTop = element.scrollHeight })
   await expect.poll(() => dialog.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
-  await link.focus()
-  await expect.poll(() => link.evaluate((input: HTMLInputElement) => (
-    input.selectionStart === 0 && input.selectionEnd === input.value.length
-  ))).toBe(true)
+  await expect(dialog.getByText('Android · Chrome')).toBeInViewport()
+})
+
+test('uses the system share sheet to share a PNG without a URL payload', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperties(navigator, {
+      canShare: { value: ({ files }: ShareData) => files?.[0]?.type === 'image/png' },
+      share: { value: async (payload: ShareData) => {
+        sessionStorage.setItem('share-payload', JSON.stringify({
+          files: payload.files?.map(file => ({ name: file.name, type: file.type })),
+          url: payload.url,
+        }))
+      } },
+    })
+  })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Share', exact: true }).click()
+  await page.getByRole('button', { name: 'Share card' }).click()
+  await expect(page.getByRole('status')).toHaveText('Card handed off to your device.')
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('share-payload')!))).toEqual({
+    files: [{ name: 'gridsnap-share.png', type: 'image/png' }],
+  })
 })

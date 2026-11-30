@@ -45,10 +45,8 @@ describe('share strings', () => {
     }
   })
 
-  it('has all 5 share keys as non-empty strings', () => {
-    for (const key of ['shareTitle', 'shareText', 'copyLink', 'copied', 'moreOptions'] as const) {
-      expect(typeof t[key]).toBe('string')
-      expect((t[key] as string).length).toBeGreaterThan(0)
-    }
+  it('exposes install instructions for both mobile platforms', () => {
+    expect(t.installSteps).toHaveLength(2)
+    expect(t.installSteps.every(step => step.platform && step.text)).toBe(true)
   })
 })

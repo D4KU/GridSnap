@@ -24,7 +24,7 @@ Split a photo into a grid for posting to Instagram and other social media. Suppo
 - **1080px tiles** — matches Instagram's recommended resolution
 - **Offline-ready PWA** — install to home screen, works without internet
 - **Privacy-first** — everything runs in the browser; photos are never uploaded
-- **Share** — save a branded QR card, copy the app link, or share it to X, WhatsApp, Telegram, or WeChat
+- **Share** — share or save a branded QR card with iPhone, iPad, and Android installation instructions
 
 ---
 

@@ -1,17 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Copy, Download, MessageCircle, MessagesSquare, Send, Share2, X } from 'lucide-react'
+import { Download, Share2, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { t } from '../i18n'
-import { buildShareUrl, copyToClipboard, shareViaWebShare, APP_URL } from '../utils/shareApp'
-import { downloadShareCard } from '../utils/downloadShareCard'
+import { APP_URL } from '../utils/shareApp'
+import { renderShareCard } from '../utils/renderShareCard'
 
 const logo = `${import.meta.env.BASE_URL}favicon.svg`
-const displayUrl = new URL(APP_URL).host + new URL(APP_URL).pathname
-const platforms = [
-  { id: 'x', label: 'X', icon: null },
-  { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
-  { id: 'telegram', label: 'Telegram', icon: Send },
-] as const
 
 interface Props {
   open: boolean
@@ -25,10 +19,13 @@ export function ShareSheet({ open, onClose }: Props) {
 function ShareDialog({ onClose }: Pick<Props, 'onClose'>) {
   const id = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const linkRef = useRef<HTMLInputElement>(null)
   const qrRef = useRef<SVGSVGElement>(null)
   const [feedback, setFeedback] = useState('')
-  const [savingCard, setSavingCard] = useState(false)
+  const [card, setCard] = useState<File | null>(null)
+  const [preparationFailed, setPreparationFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [sharing, setSharing] = useState(false)
+  const canShareCard = Boolean(card && typeof navigator.share === 'function' && navigator.canShare?.({ files: [card] }))
 
   useEffect(() => {
     const dialog = dialogRef.current!
@@ -45,39 +42,40 @@ function ShareDialog({ onClose }: Pick<Props, 'onClose'>) {
     onClose()
   }
 
-  async function handleCopy(wechat = false) {
-    try {
-      await copyToClipboard(APP_URL)
-      setFeedback(wechat ? t.wechatCopied : t.copied)
-    } catch {
-      setFeedback(t.copyFailed)
-      linkRef.current?.focus()
-      linkRef.current?.select()
-    }
-  }
-
-  async function handleMore() {
-    setFeedback('')
-    try {
-      await shareViaWebShare('GridSnap', t.shareText)
-      setFeedback(t.linkShared)
-    } catch (error) {
-      if (!(error instanceof Error && error.name === 'AbortError')) setFeedback(t.shareFailed)
-    }
-  }
-
-  async function handleSaveCard() {
+  useEffect(() => {
     const qr = qrRef.current
-    if (!qr || savingCard) return
-    setSavingCard(true)
+    if (!qr) return
+    let stale = false
+    void renderShareCard(qr, logo).then(file => {
+      if (!stale) setCard(file)
+    }).catch(() => {
+      if (!stale) setPreparationFailed(true)
+    })
+    return () => { stale = true }
+  }, [attempt])
+
+  function handleSaveCard() {
+    if (!card) return
+    const url = URL.createObjectURL(card)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = card.name
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    setFeedback(t.cardDownloadStarted)
+  }
+
+  async function handleShareCard() {
+    if (!card || sharing) return
+    setSharing(true)
     setFeedback('')
     try {
-      await downloadShareCard(qr, logo, t.scan, displayUrl)
-      setFeedback(t.cardDownloadStarted)
-    } catch {
-      setFeedback(t.cardFailed)
+      await navigator.share({ files: [card], title: 'GridSnap' })
+      setFeedback(t.cardShared)
+    } catch (error) {
+      if (!(error instanceof Error && error.name === 'AbortError')) setFeedback(t.cardShareFailed)
     } finally {
-      setSavingCard(false)
+      setSharing(false)
     }
   }
 
@@ -112,35 +110,39 @@ function ShareDialog({ onClose }: Pick<Props, 'onClose'>) {
             title={t.scan}
           />
           <p>{t.scan}</p>
-          <button type="button" className="secondary-button" onClick={handleSaveCard} disabled={savingCard}>
-            <Download size={16} aria-hidden="true" /> {savingCard ? t.saving : t.saveCard}
-          </button>
         </div>
 
-        <label className="link-label" htmlFor={`${id}-link`}>{t.appLink}</label>
-        <div className="share-link">
-          <input ref={linkRef} id={`${id}-link`} value={APP_URL} readOnly onFocus={event => event.currentTarget.select()} />
-          <button type="button" className="secondary-button" onClick={() => void handleCopy()}>
-            <Copy size={16} aria-hidden="true" /> <span aria-live="polite">{feedback === t.copied ? t.copied : t.copyLink}</span>
-          </button>
+        <div className="share-actions">
+          {canShareCard && (
+            <button type="button" className="primary-button" onClick={handleShareCard} disabled={sharing}>
+              <Share2 size={17} aria-hidden="true" /> {t.shareCard}
+            </button>
+          )}
+          {preparationFailed ? (
+            <button type="button" className="primary-button" onClick={() => {
+              setPreparationFailed(false)
+              setAttempt(attempt + 1)
+            }}>{t.retryCard}</button>
+          ) : (
+            <button type="button" className={canShareCard ? 'secondary-button' : 'primary-button'} onClick={handleSaveCard} disabled={!card || sharing}>
+              <Download size={17} aria-hidden="true" /> {card ? t.saveCard : t.preparingCard}
+            </button>
+          )}
         </div>
+        <p className="share-feedback" role="status">{preparationFailed ? t.cardFailed : feedback}</p>
 
-        <p className="share-feedback" role="status">{feedback === t.copied ? '' : feedback}</p>
-        <div className="share-platforms">
-          {platforms.map(({ id, label, icon: Icon }) => (
-            <a key={id} href={buildShareUrl(id, t.shareText)} target="_blank" rel="noopener noreferrer">
-              {Icon ? <Icon size={19} aria-hidden="true" /> : <span className="x-mark" aria-hidden="true">𝕏</span>}{label}
-            </a>
-          ))}
-          <button type="button" onClick={() => void handleCopy(true)}>
-            <MessagesSquare size={19} aria-hidden="true" />WeChat
-          </button>
-        </div>
-        {typeof navigator.share === 'function' && (
-          <button type="button" className="text-button device-share" onClick={handleMore}>
-            <Share2 size={17} aria-hidden="true" /> {t.moreOptions}
-          </button>
-        )}
+        <p className="share-scan-help">{t.scanHelp}</p>
+        <section className="share-install" aria-labelledby={`${id}-install`}>
+          <h3 id={`${id}-install`}>{t.installTitle}</h3>
+          <dl>
+            {t.installSteps.map(step => (
+              <div key={step.platform}>
+                <dt>{step.platform}</dt>
+                <dd>{step.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </div>
     </dialog>
   )

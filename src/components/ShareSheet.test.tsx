@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ShareSheet } from './ShareSheet'
 
+vi.mock('../utils/renderShareCard', () => ({ renderShareCard: () => new Promise(() => {}) }))
+
 describe('ShareSheet', () => {
   const dialog = HTMLDialogElement.prototype
   beforeAll(() => {
@@ -27,17 +29,13 @@ describe('ShareSheet', () => {
     expect(screen.getByRole('img', { name: 'Scan to open GridSnap' })).toBeInTheDocument()
   })
 
-  it('shows X, WhatsApp, Telegram, WeChat labels', () => {
-    render(<ShareSheet open={true} onClose={() => {}} />)
-    expect(screen.getByText('X')).toBeInTheDocument()
-    expect(screen.getByText('WhatsApp')).toBeInTheDocument()
-    expect(screen.getByText('Telegram')).toBeInTheDocument()
-    expect(screen.getByText('WeChat')).toBeInTheDocument()
-  })
-
-  it('shows Copy button', () => {
-    render(<ShareSheet open={true} onClose={() => {}} />)
-    expect(screen.getByText('Copy')).toBeInTheDocument()
+  it('shows install instructions without exposing a URL or link actions', () => {
+    render(<ShareSheet open onClose={() => {}} />)
+    expect(screen.getByRole('heading', { name: 'Add to your home screen' })).toBeInTheDocument()
+    expect(screen.getByText('iPhone / iPad · Safari')).toBeInTheDocument()
+    expect(screen.getByText('Android · Chrome')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('calls onClose when backdrop is clicked', async () => {
@@ -48,36 +46,4 @@ describe('ShareSheet', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
-  it('shows Copied! after Copy is clicked', async () => {
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: vi.fn().mockResolvedValue(undefined) },
-      configurable: true,
-      writable: true,
-    })
-    render(<ShareSheet open={true} onClose={() => {}} />)
-    await userEvent.click(screen.getByText('Copy'))
-    expect(screen.getByText('Copied!')).toBeInTheDocument()
-  })
-
-  it('selects the app link when clipboard access is denied', async () => {
-    render(<ShareSheet open={true} onClose={() => {}} />)
-    const user = userEvent.setup()
-    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('Clipboard denied'))
-    await user.click(screen.getByRole('button', { name: 'Copy' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Select the link to copy it manually.')
-    const link = screen.getByRole<HTMLInputElement>('textbox', { name: 'App link' })
-    expect(link).toHaveFocus()
-    expect(link.selectionEnd).toBe(link.value.length)
-  })
-
-  it('shows wechat copied toast after WeChat is clicked', async () => {
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: vi.fn().mockResolvedValue(undefined) },
-      configurable: true,
-      writable: true,
-    })
-    render(<ShareSheet open={true} onClose={() => {}} />)
-    await userEvent.click(screen.getByText('WeChat'))
-    expect(screen.getByText('Link copied — paste in WeChat to share')).toBeInTheDocument()
-  })
 })
