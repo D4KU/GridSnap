@@ -291,6 +291,12 @@ test('hides installed-app scrollbars while keeping installation instructions scr
 
 test('uses the system share sheet to share a PNG without a URL payload', async ({ page }) => {
   await page.addInitScript(() => {
+    const fetch = window.fetch.bind(window)
+    const cardReady = new Promise<void>(resolve => window.addEventListener('test-prepare-card', () => resolve(), { once: true }))
+    window.fetch = async (input, options) => {
+      if (typeof input === 'string' && input.endsWith('/favicon.svg')) await cardReady
+      return fetch(input, options)
+    }
     Object.defineProperties(navigator, {
       canShare: { value: ({ files }: ShareData) => files?.[0]?.type === 'image/png' },
       share: { value: async (payload: ShareData) => {
@@ -303,6 +309,13 @@ test('uses the system share sheet to share a PNG without a URL payload', async (
   })
   await page.goto('./')
   await page.getByRole('button', { name: 'Share', exact: true }).click()
+  const actions = page.locator('.share-actions')
+  await expect(actions).toHaveAttribute('aria-busy', 'true')
+  await expect(actions.getByRole('button')).toHaveCount(0)
+  const loadingBounds = await actions.boundingBox()
+  await page.evaluate(() => window.dispatchEvent(new Event('test-prepare-card')))
+  await expect(actions.getByRole('button', { name: 'Save card' })).toBeEnabled()
+  expect(await actions.boundingBox()).toEqual(loadingBounds)
   await page.getByRole('button', { name: 'Share card' }).click()
   await expect(page.getByRole('status')).toHaveText('Card handed off to your device.')
   expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('share-payload')!))).toEqual({

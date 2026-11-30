@@ -112,7 +112,7 @@ function ShareDialog({ onClose }: Pick<Props, 'onClose'>) {
           <p>{t.scan}</p>
         </div>
 
-        <div className="share-actions">
+        <div className="share-actions" aria-busy={!card && !preparationFailed}>
           {canShareCard && (
             <button type="button" className="primary-button" onClick={handleShareCard} disabled={sharing}>
               <Share2 size={17} aria-hidden="true" /> {t.shareCard}
@@ -123,10 +123,12 @@ function ShareDialog({ onClose }: Pick<Props, 'onClose'>) {
               setPreparationFailed(false)
               setAttempt(attempt + 1)
             }}>{t.retryCard}</button>
-          ) : (
-            <button type="button" className={canShareCard ? 'secondary-button' : 'primary-button'} onClick={handleSaveCard} disabled={!card || sharing}>
-              <Download size={17} aria-hidden="true" /> {card ? t.saveCard : t.preparingCard}
+          ) : card ? (
+            <button type="button" className={canShareCard ? 'secondary-button' : 'primary-button'} onClick={handleSaveCard} disabled={sharing}>
+              <Download size={17} aria-hidden="true" /> {t.saveCard}
             </button>
+          ) : (
+            <p className="share-preparing">{t.preparingCard}</p>
           )}
         </div>
         <p className="share-feedback" role="status">{preparationFailed ? t.cardFailed : feedback}</p>

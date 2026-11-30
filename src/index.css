@@ -239,8 +239,15 @@ body:has(.share-dialog[open]) { overflow: hidden; }
 .share-card p { font-size: .82rem; font-weight: 650; }
 .share-feedback { color: var(--accent); margin-block: 5px; font-size: .8rem; }
 .share-feedback:empty { margin: 0; }
-.share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.share-actions > button { flex: 1 1 auto; }
+.share-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; min-height: 49px; margin-top: 12px; }
+.share-preparing {
+  align-self: center;
+  text-align: center;
+  color: var(--muted);
+  font-size: .82rem;
+  animation: show-card-preparation 1ms .18s both;
+}
+@keyframes show-card-preparation { from { opacity: 0; } to { opacity: 1; } }
 .share-scan-help { margin: 12px 0; font-size: .81rem; line-height: 1.45; color: var(--muted); }
 .share-install { border-top: 1px solid var(--line); padding-top: 12px; }
 .share-install h3 { font-size: .95rem; font-weight: 720; }
