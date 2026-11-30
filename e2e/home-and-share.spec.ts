@@ -253,3 +253,38 @@ test('clears the current photo and returns home from a narrow editor', async ({ 
   await expect(page.getByRole('button', { name: '1×1', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveValue('1')
 })
+
+test('hides installed-app scrollbars while keeping scrolling and link selection', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 470 })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', {
+      get: () => sessionStorage.getItem('standalone-test') === 'yes',
+    })
+  })
+  await page.goto('./')
+  const html = page.locator('html')
+  await expect(html).not.toHaveCSS('scrollbar-width', 'none')
+  await page.evaluate(() => sessionStorage.setItem('standalone-test', 'yes'))
+  await page.reload()
+  await expect(html).toHaveCSS('scrollbar-width', 'none')
+  await expect(html).toHaveCSS('overscroll-behavior', 'none')
+  await expect.poll(() => page.locator('.sample-tiles img').evaluate(image => {
+    const style = getComputedStyle(image)
+    return style.getPropertyValue('user-select') || style.getPropertyValue('-webkit-user-select')
+  })).toBe('none')
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+
+  await page.getByRole('button', { name: 'Share', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toHaveCSS('scrollbar-width', 'none')
+  await expect(dialog).toHaveCSS('overscroll-behavior', 'none')
+  const link = dialog.getByRole('textbox', { name: 'App link' })
+  await expect(link).toHaveCSS('font-size', '16px')
+  await dialog.evaluate(element => { element.scrollTop = element.scrollHeight })
+  await expect.poll(() => dialog.evaluate(element => element.scrollTop)).toBeGreaterThan(0)
+  await link.focus()
+  await expect.poll(() => link.evaluate((input: HTMLInputElement) => (
+    input.selectionStart === 0 && input.selectionEnd === input.value.length
+  ))).toBe(true)
+})

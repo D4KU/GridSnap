@@ -40,6 +40,27 @@ button:disabled { cursor: wait; opacity: .55; }
 
 /* Keep scrolling and editor gestures while suppressing browser pinch zoom. */
 html[data-standalone], html[data-standalone] .share-dialog { touch-action: pan-x pan-y; }
+
+/* Hide scroll indicators and contain edge gestures in the installed app. */
+html[data-standalone], html[data-standalone] .share-dialog {
+  scrollbar-width: none;
+  overscroll-behavior: none;
+}
+html[data-standalone]::-webkit-scrollbar,
+html[data-standalone] .share-dialog::-webkit-scrollbar {
+  display: none;
+}
+
+/* Keep native text selection available for content and the copyable link. */
+html[data-standalone] :is(button, .brand, .app-shell img) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+html[data-standalone] .app-shell img {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+html[data-standalone] .share-link input { font-size: 16px; }
 .app-header {
   min-height: 78px;
   max-width: 1340px;
@@ -66,12 +87,9 @@ html[data-standalone], html[data-standalone] .share-dialog { touch-action: pan-x
   transition: background-color .15s ease, border-color .15s ease;
 }
 .primary-button { min-height: 49px; padding: 0 18px; color: white; background: var(--accent); }
-.primary-button:hover:not(:disabled) { background: #28574b; }
 .secondary-button, .icon-button { border: 1px solid var(--line); background: var(--paper); }
-.secondary-button:hover:not(:disabled), .icon-button:hover:not(:disabled) { background: var(--soft); border-color: #abc1ad; }
 .icon-button { width: 44px; flex: none; padding: 0; }
 .text-button { color: var(--accent); text-decoration: underline; text-underline-offset: .24em; }
-.text-button:hover:not(:disabled) { background: var(--soft); }
 .app-error { color: #8d342f; font-size: .875rem; }
 .picker-error { margin-bottom: 10px; }
 
@@ -168,7 +186,6 @@ html[data-standalone], html[data-standalone] .share-dialog { touch-action: pan-x
   font-weight: 650;
   transition: background-color .15s ease;
 }
-.selector button:hover { background: #eff4ed; }
 .selector button[aria-pressed="true"] { color: var(--accent); border-color: #4e7965; background: var(--soft); }
 .grid-glyph { display: grid; gap: 2px; align-content: stretch; }
 .grid-glyph i { background: currentColor; border-radius: 1px; }
@@ -241,7 +258,6 @@ body:has(.share-dialog[open]) { overflow: hidden; }
   font-size: .69rem;
   font-weight: 650;
 }
-.share-platforms > *:hover { background: var(--soft); }
 .device-share { margin-top: 5px; width: 100%; }
 
 @media (max-width: 760px) {
@@ -312,4 +328,16 @@ body:has(.share-dialog[open]) { overflow: hidden; }
 @media (pointer: coarse) {
   .photo-picker > span { display: none; }
   .photo-picker { border: 0; padding: 0; background: transparent; }
+}
+
+@media (hover: hover) {
+  .primary-button:hover:not(:disabled) { background: #28574b; }
+  .secondary-button:hover:not(:disabled), .icon-button:hover:not(:disabled) { background: var(--soft); border-color: #abc1ad; }
+  .text-button:hover:not(:disabled) { background: var(--soft); }
+  .selector button:hover { background: #eff4ed; }
+  .share-platforms > *:hover { background: var(--soft); }
+}
+
+@media (hover: none) {
+  html[data-standalone] :is(button, .share-platforms a):active:not(:disabled) { filter: brightness(.94); }
 }
