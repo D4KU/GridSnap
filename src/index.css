@@ -88,6 +88,7 @@ html[data-standalone] .app-shell img {
 .primary-button { min-height: 49px; padding: 0 18px; color: white; background: var(--accent); }
 .secondary-button, .icon-button { border: 1px solid var(--line); background: var(--paper); }
 .icon-button { width: 44px; flex: none; padding: 0; }
+.icon-button[aria-pressed="true"] { color: var(--accent); background: var(--soft); border-color: #4e7965; }
 .text-button { color: var(--accent); text-decoration: underline; text-underline-offset: .24em; }
 .app-error { color: #8d342f; font-size: .875rem; }
 .picker-error { margin-bottom: 10px; }
@@ -160,6 +161,11 @@ html[data-standalone] .app-shell img {
   max-width: none;
   flex-shrink: 0;
 }
+.crop-stage .reactEasyCrop_Image.reactEasyCrop_Contain {
+  /* The 1×n strip is shown in full so its black leftover band stays visible. */
+  max-width: 100%;
+  max-height: 100%;
+}
 .crop-tools { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .rotate-actions { display: flex; gap: 6px; }
 .zoom-control { display: flex; align-items: center; gap: 8px; flex: 0 1 270px; min-width: 0; color: var(--muted); font-size: .85rem; }
@@ -169,7 +175,9 @@ html[data-standalone] .app-shell img {
 .editor-settings { padding: 20px; display: grid; gap: 17px; background: var(--paper); border: 1px solid var(--line); border-radius: 15px; }
 .selector { min-width: 0; }
 .selector legend { font-size: .875rem; font-weight: 750; margin-bottom: 8px; }
-.grid-options, .ratio-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.grid-options, .ratio-options, .split-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.split-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.selector-hint { margin-top: 6px; color: var(--muted); font-size: .76rem; line-height: 1.4; }
 .selector button {
   display: flex;
   flex-direction: column;
@@ -301,15 +309,19 @@ body:has(.share-dialog[open]) { overflow: hidden; }
     gap: 5px;
     padding: 6px 8px max(8px, var(--safe-area-bottom));
   }
-  .grid-options { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .grid-options { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
   .ratio-options { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+  .split-options { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+  .editor-settings .selector-hint { display: none; }
   .selector button { min-height: 44px; gap: 2px; }
   .ratio-options button { flex-direction: row; gap: 6px; }
   .export-toast { top: calc(var(--content-inset-top) + 64px); bottom: auto; }
 }
 @media (max-width: 365px) {
   .app-header, .home { padding-inline: 13px; }
-  .zoom-control svg { display: none; }
+  .grid-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rotate-actions .icon-button { width: 38px; }
+  .zoom-control > span { display: none; }
 }
 @media (max-width: 540px) {
   .share-dialog { inset: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - max(12px, var(--content-inset-top))); border-radius: 18px 18px 0 0; }

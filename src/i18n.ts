@@ -1,3 +1,5 @@
+import type { SplitMode } from './types'
+
 export const locale = navigator.language.startsWith('zh') ? 'zh' : 'en'
 const zh = locale === 'zh'
 const traditionalChinese = /^zh-(hant|tw|hk|mo)(-|$)/i.test(navigator.language)
@@ -33,6 +35,19 @@ export const t = {
   zoom: zh ? '缩放' : 'Zoom',
   rotateLeft: zh ? '逆时针旋转' : 'Rotate counterclockwise',
   rotateRight: zh ? '顺时针旋转' : 'Rotate clockwise',
+  mirrorHorizontal: zh ? '水平镜像' : 'Mirror horizontally',
+  mirrorVertical: zh ? '垂直镜像' : 'Mirror vertically',
+  splitMode: zh ? '切分方式' : 'Split mode',
+  splitModeHint: zh ? '照片宽度无法整除时，它如何铺满整条切图。' : 'How the photo fills the strip when its width doesn’t divide evenly.',
+  splitModeLabels: {
+    stretch: zh ? '拉伸' : 'Stretch',
+    squeeze: zh ? '挤压' : 'Squeeze',
+    left: zh ? '靠左' : 'Left',
+    center: zh ? '居中' : 'Center',
+    right: zh ? '靠右' : 'Right',
+    trim: zh ? '裁切' : 'Clip',
+  } satisfies Record<SplitMode, string>,
+  stripHint: zh ? '列数按照片宽度自动计算' : 'Columns are calculated from the photo',
   saveFailed: zh ? '保存失败，请重试。' : 'Could not save the images. Try again.',
   saving: zh ? '正在保存…' : 'Saving…',
   exportComplete: zh ? '图片已生成' : 'Export complete',

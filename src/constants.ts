@@ -1,4 +1,4 @@
-import type { GridLayout, AspectRatio } from './types'
+import type { GridLayout, AspectRatio, SplitMode } from './types'
 
 export const GRID_LAYOUTS: GridLayout[] = [
   { id: '1x1', rows: 1, cols: 1, label: '1×1' },
@@ -7,8 +7,12 @@ export const GRID_LAYOUTS: GridLayout[] = [
   { id: '1x2', rows: 1, cols: 2, label: '1×2' },
   { id: '1x3', rows: 1, cols: 3, label: '1×3' },
   { id: '1x4', rows: 1, cols: 4, label: '1×4' },
+  { id: '1xn', rows: 1, cols: 1, label: '1×n', auto: 'strip' },
   { id: '2x3', rows: 2, cols: 3, label: '2×3' },
 ]
+
+export const SPLIT_MODES: SplitMode[] = ['stretch', 'squeeze', 'left', 'center', 'right', 'trim']
+export const DEFAULT_SPLIT_MODE: SplitMode = 'stretch'
 
 export const ASPECT_RATIOS: AspectRatio[] = [
   { id: 'square',         label: '1:1',  width: 1, height: 1  },

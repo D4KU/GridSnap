@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
-import { ArrowLeft, CheckCircle2, RotateCcw, RotateCw, Share2, ShieldCheck, X, ZoomIn } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, FlipHorizontal, FlipVertical, RotateCcw, RotateCw, Share2, ShieldCheck, X, ZoomIn } from 'lucide-react'
 import samplePhoto from './assets/sample-lake.jpg'
 import { Header } from './components/Header'
 import { ImagePicker } from './components/ImagePicker'
@@ -7,11 +7,12 @@ import { CropArea } from './components/CropArea'
 import { GridSelector } from './components/GridSelector'
 import { RatioSelector } from './components/RatioSelector'
 import { SaveButton } from './components/SaveButton'
+import { SplitModeSelector } from './components/SplitModeSelector'
 import { useCropState } from './hooks/useCropState'
 import { exportCells } from './utils/canvasExport'
 import { saveToGallery } from './utils/saveToGallery'
-import { GRID_LAYOUTS, ASPECT_RATIOS } from './constants'
-import type { GridLayout, AspectRatio } from './types'
+import { GRID_LAYOUTS, ASPECT_RATIOS, DEFAULT_SPLIT_MODE } from './constants'
+import type { GridLayout, AspectRatio, SplitMode } from './types'
 import { t } from './i18n'
 import { ShareSheet } from './components/ShareSheet'
 
@@ -28,12 +29,20 @@ export default function App() {
   const [saveFeedback, setSaveFeedback] = useState<{ text: string; cancelled?: true } | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [rotation, setRotation] = useState(0)
+  const [flipX, setFlipX] = useState(false)
+  const [flipY, setFlipY] = useState(false)
+  const [splitMode, setSplitMode] = useState<SplitMode>(DEFAULT_SPLIT_MODE)
+  const [stripTiles, setStripTiles] = useState<number | null>(null)
 
   const { crop, zoom, minZoom, cropPixels, onCropChange, onZoomChange, onMinZoomChange, onCropComplete, reset } =
     useCropState()
-  const snapshot = useMemo(() => ({ imageSrc, cropPixels, layout, ratio, rotation }), [imageSrc, cropPixels, layout, ratio, rotation])
+  const snapshot = useMemo(
+    () => ({ imageSrc, cropPixels, layout, ratio, rotation, flipX, flipY, splitMode }),
+    [imageSrc, cropPixels, layout, ratio, rotation, flipX, flipY, splitMode],
+  )
   const [preparedExport, setPreparedExport] = useState<{ snapshot: typeof snapshot; blobs: Blob[] } | null>(null)
   const readyBlobs = preparedExport?.snapshot === snapshot ? preparedExport.blobs : null
+  const tileCount = layout.auto === 'strip' ? (stripTiles ?? 1) : layout.rows * layout.cols
 
   useEffect(() => {
     return () => {
@@ -48,6 +57,8 @@ export default function App() {
       setSaveError(false)
       setSaveFeedback(null)
       setRotation(0)
+      setFlipX(false)
+      setFlipY(false)
       reset()
     },
     [reset],
@@ -75,11 +86,41 @@ export default function App() {
     [ratio.id],
   )
 
+  const handleSplitModeChange = useCallback((mode: SplitMode) => {
+    if (mode === splitMode) return
+    setSplitMode(mode)
+    setSaveFeedback(null)
+    setSaveError(false)
+    setPreparedExport(null)
+    // Stretch/Left/Center/Right all use the full ceil-based strip width, so the
+    // current crop rect survives those switches. Squeeze and Clip change the
+    // frame width, so re-frame from the whole strip.
+    const keepsFrame = mode !== 'squeeze' && mode !== 'trim'
+      && splitMode !== 'squeeze' && splitMode !== 'trim'
+    if (!keepsFrame) reset()
+  }, [splitMode, reset])
+
+  const handleFlipX = useCallback(() => {
+    setFlipX(value => !value)
+    setSaveFeedback(null)
+    setSaveError(false)
+  }, [])
+
+  const handleFlipY = useCallback(() => {
+    setFlipY(value => !value)
+    setSaveFeedback(null)
+    setSaveError(false)
+  }, [])
+
   function handleBackHome() {
     setImageSrc(null)
     setLayout(GRID_LAYOUTS[0])
     setRatio(ASPECT_RATIOS[0])
     setRotation(0)
+    setFlipX(false)
+    setFlipY(false)
+    setSplitMode(DEFAULT_SPLIT_MODE)
+    setStripTiles(null)
     setImageError(null)
     setSaveError(false)
     setSaveFeedback(null)
@@ -93,7 +134,7 @@ export default function App() {
     setSaveError(false)
     setSaveFeedback(null)
     try {
-      const blobs = readyBlobs ?? await exportCells(imageSrc, cropPixels, layout, ratio, rotation)
+      const blobs = readyBlobs ?? await exportCells(imageSrc, cropPixels, layout, ratio, { rotation, flipX, flipY, splitMode })
       const result = await saveToGallery(blobs, () => {
         setSaveFeedback({ text: isAppleMobile ? t.saveToPhotosHint(blobs.length) : t.systemSaveOpen })
       })
@@ -116,7 +157,7 @@ export default function App() {
     } finally {
       setLoading(false)
     }
-  }, [imageSrc, cropPixels, layout, ratio, rotation, readyBlobs, snapshot])
+  }, [imageSrc, cropPixels, layout, ratio, rotation, flipX, flipY, splitMode, readyBlobs, snapshot])
 
   return (
     <div className="app-shell">
@@ -162,7 +203,7 @@ export default function App() {
               <button className="icon-button editor-share" type="button" aria-label={t.share} onClick={() => setShareOpen(true)}>
                 <Share2 size={18} aria-hidden="true" />
               </button>
-              <SaveButton disabled={!cropPixels} loading={loading} ready={Boolean(readyBlobs)} count={layout.rows * layout.cols} onClick={handleSave} />
+              <SaveButton disabled={!cropPixels} loading={loading} ready={Boolean(readyBlobs)} count={tileCount} onClick={handleSave} />
             </div>
             {imageError && <p className="app-error picker-error" role="alert">{imageError}</p>}
           </div>
@@ -177,10 +218,14 @@ export default function App() {
                 zoom={zoom}
                 minZoom={minZoom}
                 rotation={rotation}
+                flipX={flipX}
+                flipY={flipY}
+                splitMode={splitMode}
                 onCropChange={onCropChange}
                 onZoomChange={onZoomChange}
                 onMinZoomChange={onMinZoomChange}
                 onCropComplete={onCropComplete}
+                onStripTilesChange={setStripTiles}
               />
             </div>
             <div className="crop-tools">
@@ -191,12 +236,19 @@ export default function App() {
                 <button type="button" className="icon-button" aria-label={t.rotateRight} title={t.rotateRight} onClick={() => setRotation(r => (r + 90) % 360)}>
                   <RotateCw size={19} aria-hidden="true" />
                 </button>
+                <button type="button" className="icon-button" aria-label={t.mirrorHorizontal} title={t.mirrorHorizontal} aria-pressed={flipX} onClick={handleFlipX}>
+                  <FlipHorizontal size={19} aria-hidden="true" />
+                </button>
+                <button type="button" className="icon-button" aria-label={t.mirrorVertical} title={t.mirrorVertical} aria-pressed={flipY} onClick={handleFlipY}>
+                  <FlipVertical size={19} aria-hidden="true" />
+                </button>
               </div>
               <label className="zoom-control">
                 <ZoomIn size={19} aria-hidden="true" />
                 <span>{t.zoom}</span>
                 <input
                   type="range"
+                  aria-label={t.zoom}
                   min={minZoom}
                   max={3}
                   step={0.01}
@@ -209,7 +261,9 @@ export default function App() {
           </section>
           <aside className="editor-settings">
             <GridSelector selected={layout} onChange={handleLayoutChange} />
+            {layout.auto === 'strip' && <p className="selector-hint">{t.stripHint}</p>}
             <RatioSelector selected={ratio} onChange={handleRatioChange} />
+            {layout.auto === 'strip' && <SplitModeSelector selected={splitMode} onChange={handleSplitModeChange} />}
             {saveError && <p className="app-error" role="alert">{t.saveFailed}</p>}
             <div className={saveFeedback ? 'save-feedback export-toast' : 'save-feedback'} role="status">
               {readyBlobs && !loading && !saveFeedback && <p>{t.exportReady}</p>}

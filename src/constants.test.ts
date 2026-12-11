@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { GRID_LAYOUTS, ASPECT_RATIOS } from './constants'
 
 describe('GRID_LAYOUTS', () => {
-  it('has 7 layouts', () => {
-    expect(GRID_LAYOUTS).toHaveLength(7)
+  it('has 8 layouts', () => {
+    expect(GRID_LAYOUTS).toHaveLength(8)
   })
   it('each layout has rows, cols, id, label', () => {
     for (const layout of GRID_LAYOUTS) {
@@ -21,7 +21,13 @@ describe('GRID_LAYOUTS', () => {
     expect(ids).toContain('1x2')
     expect(ids).toContain('1x3')
     expect(ids).toContain('1x4')
+    expect(ids).toContain('1xn')
     expect(ids).toContain('2x3')
+  })
+  it('marks only the 1×n layout as an automatic strip', () => {
+    const strips = GRID_LAYOUTS.filter(l => l.auto === 'strip')
+    expect(strips).toHaveLength(1)
+    expect(strips[0].label).toBe('1×n')
   })
 })
 

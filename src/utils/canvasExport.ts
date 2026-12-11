@@ -1,5 +1,14 @@
-import type { CropPixels, AspectRatio, GridLayout } from '../types'
+import type { CropPixels, AspectRatio, GridLayout, SplitMode } from '../types'
 import { computeCellSourceRegions, computeCellOutputSize } from './geometry'
+import { loadImage, prepareSource } from './imageCanvas'
+import { previewSize, renderStripCanvas } from './strip'
+
+export interface ExportOptions {
+  rotation?: number
+  flipX?: boolean
+  flipY?: boolean
+  splitMode?: SplitMode
+}
 
 /**
  * Render each grid cell from the source image into a separate Blob.
@@ -10,46 +19,66 @@ export async function exportCells(
   cropPixels: CropPixels,
   layout: GridLayout,
   ratio: AspectRatio,
-  rotation = 0,
+  options: ExportOptions = {},
 ): Promise<Blob[]> {
+  const { rotation = 0, flipX = false, flipY = false, splitMode = 'stretch' } = options
   const image = await loadImage(imageSrc)
-  const source = rotation === 0 ? image : rotateImageToCanvas(image, rotation)
-  const regions = computeCellSourceRegions(cropPixels, layout.rows, layout.cols)
+  const source = prepareSource(image, rotation, flipX, flipY)
   const { width: outW, height: outH } = computeCellOutputSize(ratio.width, ratio.height)
 
+  function encode(draw: (ctx: CanvasRenderingContext2D) => void): Promise<Blob> {
+    const canvas = document.createElement('canvas')
+    canvas.width = outW
+    canvas.height = outH
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Canvas 2D context unavailable')
+    draw(ctx)
+    return canvasToBlob(canvas)
+  }
+
+  if (layout.auto === 'strip') {
+    // The preview crops into the composed strip canvas (which already carries
+    // the rotation, the mirror, and the black leftover band), so the export
+    // slices the very same composition into equal columns. The preview canvas
+    // is capped, so map its crop rect back to the full-resolution strip.
+    const { canvas, plan } = renderStripCanvas(source, ratio.width, ratio.height, splitMode)
+    const preview = previewSize(plan)
+    const scaleX = canvas.width / preview.width
+    const scaleY = canvas.height / preview.height
+    const crop = {
+      x: cropPixels.x * scaleX,
+      y: cropPixels.y * scaleY,
+      width: cropPixels.width * scaleX,
+      height: cropPixels.height * scaleY,
+    }
+    return Promise.all(
+      computeCellSourceRegions(crop, 1, plan.count).map(region => encode(ctx =>
+        ctx.drawImage(canvas, region.x, region.y, region.width, region.height, 0, 0, outW, outH),
+      )),
+    )
+  }
+
+  const crop = mirrorCrop(cropPixels, source.width, source.height, flipX, flipY)
   return Promise.all(
-    regions.map(region => {
-      const canvas = document.createElement('canvas')
-      canvas.width = outW
-      canvas.height = outH
-      const ctx = canvas.getContext('2d')
-      if (!ctx) throw new Error('Canvas 2D context unavailable')
-      ctx.drawImage(source, region.x, region.y, region.width, region.height, 0, 0, outW, outH)
-      return canvasToBlob(canvas)
-    }),
+    computeCellSourceRegions(crop, layout.rows, layout.cols)
+      .map(region => encode(ctx =>
+        ctx.drawImage(source, region.x, region.y, region.width, region.height, 0, 0, outW, outH),
+      )),
   )
 }
 
-/** Draws image rotated by `rotation` degrees (90/180/270) onto a new canvas. */
-function rotateImageToCanvas(img: HTMLImageElement, rotation: number): HTMLCanvasElement {
-  const swap = rotation === 90 || rotation === 270
-  const canvas = document.createElement('canvas')
-  canvas.width = swap ? img.height : img.width
-  canvas.height = swap ? img.width : img.height
-  const ctx = canvas.getContext('2d')!
-  ctx.translate(canvas.width / 2, canvas.height / 2)
-  ctx.rotate((rotation * Math.PI) / 180)
-  ctx.drawImage(img, -img.width / 2, -img.height / 2)
-  return canvas
-}
-
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = reject
-    img.src = src
-  })
+/**
+ * Mirrors the crop rectangle for a flipped source. The preview flips around the
+ * crop frame centre, which is the image centre shifted by the pan offset; that
+ * is equivalent to mirroring the source and sampling at the mirrored rectangle.
+ */
+function mirrorCrop(crop: CropPixels, width: number, height: number, flipX: boolean, flipY: boolean): CropPixels {
+  return {
+    x: flipX ? width - crop.x - crop.width : crop.x,
+    y: flipY ? height - crop.y - crop.height : crop.y,
+    width: crop.width,
+    height: crop.height,
+  }
 }
 
 function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {

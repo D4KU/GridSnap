@@ -17,9 +17,9 @@ Split a photo into a grid for posting to Instagram and other social media. Suppo
 
 ## Features
 
-- **7 crop layouts** — 1×1, 3×3, 2×2, 2×3, 1×2, 1×3, 1×4
+- **8 crop layouts** — 1×1, 3×3, 2×2, 2×3, 1×2, 1×3, 1×4, plus an automatic 1×n strip
 - **4 aspect ratios** — 1:1, 3:4, 4:5, 9:16
-- **Rotate** — 90° CW / CCW before cropping
+- **Rotate & mirror** — 90° CW / CCW, flip horizontally or vertically
 - **Pinch-to-zoom & drag** to reposition the crop
 - **1080px tiles** — matches Instagram's recommended resolution
 - **Offline-ready PWA** — install to home screen, works without internet
@@ -64,8 +64,31 @@ Open in any browser. GridSnap downloads multiple tiles as a ZIP with numbered JP
 | 1×2    | 2     | Side-by-side panorama |
 | 1×3    | 3     | Horizontal 3-tile strip |
 | 1×4    | 4     | Horizontal 4-tile strip |
+| 1×n    | auto  | Automatic strip — as many tiles as fit the photo |
 
 **Aspect ratios per cell:** 1:1 · 3:4 · 4:5 · 9:16
+
+### Automatic 1×n strip
+
+The 1×n layout cuts the photo into as many tiles of the selected aspect ratio as
+fit. When the photo width isn't a whole number of tiles, the leftover band is
+placed across the whole strip by the **Split mode**:
+
+| Mode | Photo placement |
+|------|-----------------|
+| Stretch | Widened horizontally to fill every whole tile (`ceil`) |
+| Squeeze | Narrowed horizontally into one fewer whole tile (`floor`) |
+| Left | Aligned left — the black band ends up on the right |
+| Center | Centred — half the band at each end |
+| Right | Aligned right — the black band ends up on the left |
+| Clip | One tile dropped, so the photo is clipped on the right |
+
+The preview shows the real result: the photo is drawn onto a black strip canvas
+and placed/scaled according to the mode, so the leftover band is visible as
+black pixels at the edge of the preview itself. Every grid cell stays the same
+width, and the exported tiles contain exactly what the preview shows. Stretch
+and Squeeze scale the photo horizontally only, so the full height is kept and no
+band appears.
 
 ---
 
@@ -73,7 +96,8 @@ Open in any browser. GridSnap downloads multiple tiles as a ZIP with numbered JP
 
 - Set your aspect ratio before adjusting the crop — changing it resets the composition
 - On Instagram, upload tiles in order; viewers swipe left to see the full image
-- Use the rotate buttons (below the crop preview) to fix orientation
+- Use the rotate buttons (below the crop preview) to fix orientation, and the mirror buttons to flip the photo
+- For panoramic photos, pick **1×n** to split the whole width into the maximum number of tiles
 
 ---
 
